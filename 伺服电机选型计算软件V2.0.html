@@ -467,7 +467,7 @@ function computeScrew(v){
       note: it.state === 'ok' ? '折算惯量比 = ' + fmt(Jload) + ' / ' + fmt(Jm) + '（电机惯量）'
             : '建议减速比 i ≥ ' + fmt(reducerHint(Jsum, Jm, 5)) + '（按惯量比 5 计）' },
     { state: rec.best ? 'ok' : 'bad',
-      title: rec.best ? '推荐电机：' + rec.best.m.p + 'W（额定 ' + fmt(rec.best.Tr) + ' N·m / ' + rec.best.m.n + ' rpm）'
+      title: rec.best ? '推荐电机：' + rec.best.m.m + '（' + ms1PowerTxt(rec.best.m) + '，额定 ' + fmt(rec.best.Tr) + ' N·m / ' + rec.best.m.n + ' rpm）'
                       : '现有电机库无直接匹配，需加减速机或选更大规格',
       note: rec.best ? '校核：峰值需求 ' + fmt(TM) + ' ≤ 2.5×额定 ' + fmt(OVERLOAD * rec.best.Tr) + '，惯量比 ' + fmt(rec.best.ratio)
                      : '可加大减速比 i，或降低加速度（增大定位时间 t）' },
@@ -548,7 +548,7 @@ function computeBeltIndex(v){
   const checks = [
     { state: it.state, title: it.text, note: '折算惯量比 = ' + fmt(Jload) + ' / ' + fmt(Jm) },
     { state: rec.best ? 'ok' : 'bad',
-      title: rec.best ? '推荐电机：' + rec.best.m.p + 'W（额定 ' + fmt(rec.best.Tr) + ' N·m / ' + rec.best.m.n + ' rpm）' : '无直接匹配，需增大减速比',
+      title: rec.best ? '推荐电机：' + rec.best.m.m + '（' + ms1PowerTxt(rec.best.m) + '，额定 ' + fmt(rec.best.Tr) + ' N·m / ' + rec.best.m.n + ' rpm）' : '无直接匹配，需增大减速比',
       note: rec.best ? '峰值需求 ' + fmt(TM) + ' ≤ 2.5×额定 ' + fmt(OVERLOAD * rec.best.Tr) : '可加大 i 或延长定位时间 t' },
     { state: 'ok', title: '所需功率（峰值）≈ ' + fmt(pReq) + ' kW', note: 'P = TM·NM/9550' }
   ];
@@ -610,7 +610,7 @@ function computeBeltCont(v){
   const checks = [
     { state: it.state, title: it.text, note: '连续运转只校核负载转矩与惯量匹配，启动转矩可忽略' },
     { state: rec.best ? 'ok' : 'bad',
-      title: rec.best ? '推荐电机：' + rec.best.m.p + 'W（额定 ' + fmt(rec.best.Tr) + ' N·m）' : '无直接匹配，需增大减速比',
+      title: rec.best ? '推荐电机：' + rec.best.m.m + '（' + ms1PowerTxt(rec.best.m) + '，额定 ' + fmt(rec.best.Tr) + ' N·m）' : '无直接匹配，需增大减速比',
       note: rec.best ? '峰值需求 ' + fmt(TM) + ' ≤ 2.5×额定 ' + fmt(OVERLOAD * rec.best.Tr) : '可加大 i' }
   ];
 
@@ -760,7 +760,7 @@ function computeIndexTable(v){
     { state: it.state, title: it.text,
       note: '折算惯量比 = ' + fmt(Jload) + ' / ' + fmt(Jm) + '（分度盘惯量占比 ' + fmt(pct(JT / (JL || 1))) + '%）' },
     { state: rec.best ? 'ok' : 'bad',
-      title: rec.best ? '推荐电机：' + rec.best.m.p + 'W（额定 ' + fmt(rec.best.Tr) + ' N·m）' : '无直接匹配，可增大减速比 i',
+      title: rec.best ? '推荐电机：' + rec.best.m.m + '（' + ms1PowerTxt(rec.best.m) + '，额定 ' + fmt(rec.best.Tr) + ' N·m）' : '无直接匹配，可增大减速比 i',
       note: '峰值需求 ' + fmt(TM) + ' N·m（惯量比上限 ' + fmt(v.ratioMax > 0 ? v.ratioMax : 15) + ' 倍）' },
     { state: 'ok', title: '所需功率 ≈ ' + fmt(pReq) + ' kW',
       note: '工作台 ' + fmt(MT) + ' kg（' + geo.name + '：' + geo.mForm + '）＋ 工作物 ' + fmt(mwTotal) + ' kg（' + wgeo.name + '：' + wgeo.mForm + '）' }
@@ -1858,11 +1858,11 @@ function withRatioLimit(res, mod, vals){
     const fallback = !rec.best.balanced;
     recChk = {
       state: fallback ? 'warn' : 'ok',
-      title: (fallback ? '推荐电机（勉强合格）：' : '推荐电机（综合）：') + rec.best.m.p + 'W（额定 ' + fmt(rec.best.Tr) + ' N·m / ' + rec.best.m.n + ' rpm）',
+      title: (fallback ? '推荐电机（勉强合格）：' : '推荐电机（综合）：') + rec.best.m.m + '（' + ms1PowerTxt(rec.best.m) + '，额定 ' + fmt(rec.best.Tr) + ' N·m / ' + rec.best.m.n + ' rpm）',
       note: '惯量比 ' + fmt(rec.best.ratio) + ' ≤ 上限 ' + fmt(lim) + '；过载 ' + over.toFixed(2) + ' 倍 ' +
         (fallback ? '＞ 目标 ' + fmt(overT) + '（仅满足 2.5 倍硬上限，建议加大 i / 延长 t / 放宽目标）' : '≤ 目标 ' + fmt(overT)) +
         '；峰值功率 ' + fmt(pPeak) + ' kW ≤ 过载能力 ' + fmt(pCap) + ' kW' +
-        (tight ? '。最低可用为 ' + rec.minOk.m.p + 'W（过载 ' + fmt(rec.minOk.over) + ' 倍）' : '')
+        (tight ? '。最低可用为 ' + rec.minOk.m.m + '（' + ms1PowerTxt(rec.minOk.m) + '，过载 ' + fmt(rec.minOk.over) + ' 倍）' : '')
     };
   } else {
     recChk = {
@@ -2112,7 +2112,7 @@ function renderMotors(){
     };
     const rec = recommendMotors(req);
     $('#mtOut').innerHTML = rec.best
-      ? '<div class="check"><div class="dot ok"></div><div class="c-body"><p>首选：<b>' + rec.best.m.p + ' W</b>（额定 ' + fmt(rec.best.Tr) + ' N·m，' + rec.best.m.n + ' rpm，惯量比 ' + fmt(rec.best.ratio) + '）</p><small>峰值校核 ' + fmt(req.TM) + ' ≤ ' + fmt(OVERLOAD * rec.best.Tr) + ' N·m</small></div></div>'
+      ? '<div class="check"><div class="dot ok"></div><div class="c-body"><p>首选：<b>' + rec.best.m.m + '</b>（' + ms1PowerTxt(rec.best.m) + '，额定 ' + fmt(rec.best.Tr) + ' N·m，' + rec.best.m.n + ' rpm，惯量比 ' + fmt(rec.best.ratio) + '）</p><small>峰值校核 ' + fmt(req.TM) + ' ≤ ' + fmt(OVERLOAD * rec.best.Tr) + ' N·m</small></div></div>'
         + motorTableHTML(rec)
       : '<div class="check"><div class="dot bad"></div><div class="c-body"><p>无直接匹配的规格</p><small>建议加大减速比 i（按惯量比 5 计 i ≥ ' + fmt(Math.sqrt(req.Jload / (5 * (0.048 * 1e-4)))) + ' 起算，再按转矩复核），或降低加速度</small></div></div>' + motorTableHTML(rec);
   }
