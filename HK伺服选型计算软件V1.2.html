@@ -326,8 +326,8 @@ function ms1Series(m){ const k = m.m.slice(3, 5); return (MS1_SERIES[k] || '') +
 /* 下拉项：值用数组下标，label 带功率 / 转速 / 型号 / 手册惯量 */
 const MS1_OPTS = [{ v: '', t: '自定义 / 保留手填值' }].concat(
   MS1.map((m, i) => ({ v: String(i),
-    t: ms1PowerTxt(m) + ' · ' + m.n + ' rpm · ' + m.m + ' · J ' + m.jn }))
-);
+    t: ms1PowerTxt(m) + ' · ' + m.n + ' rpm · ' + m.m + ' · J ' + m.jn })
+));
 function ms1ByIndex(i){
   const k = parseInt(i, 10);
   return (isNaN(k) || k < 0) ? null : MS1[k];
