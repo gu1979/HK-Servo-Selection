@@ -1,0 +1,2474 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ZPY 伺服选型计算软件 V2.0</title>
+<style>
+:root{
+  --bg:#eef1f5;
+  --panel:#ffffff;
+  --ink:#16212c;
+  --sub:#5d6b7a;
+  --line:#dde4ec;
+  --brand:#12496e;
+  --brand-2:#0e7d88;
+  --ok:#1c7f4b;
+  --warn:#b57310;
+  --bad:#c0392b;
+  --soft:#f6f9fc;
+  --mono:"Consolas","SFMono-Regular",Menlo,monospace;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  background:var(--bg);
+  color:var(--ink);
+  font-family:"Microsoft YaHei","PingFang SC","Hiragino Sans GB",system-ui,-apple-system,"Segoe UI",sans-serif;
+  font-size:14px;
+  line-height:1.55;
+  -webkit-font-smoothing:antialiased;
+}
+.app{display:flex;min-height:100vh}
+
+/* ---------- 侧边栏 ---------- */
+.sidebar{
+  width:236px;flex:0 0 236px;
+  background:linear-gradient(180deg,#0f2436 0%,#14344c 100%);
+  color:#dbe6f0;position:sticky;top:0;height:100vh;
+  display:flex;flex-direction:column;
+  padding:22px 0 14px;
+}
+.brand{display:flex;align-items:center;gap:10px;padding:0 20px 20px}
+.logo{
+  width:36px;height:36px;border-radius:8px;
+  background:linear-gradient(135deg,#1a6f9c,#0e8b93);
+  color:#fff;font-weight:700;font-size:17px;letter-spacing:.5px;
+  display:flex;align-items:center;justify-content:center;
+}
+.brand-text{font-size:15px;font-weight:600;letter-spacing:.5px;color:#fff}
+.brand-text em{display:block;font-style:normal;font-size:11px;font-weight:400;color:#8fb0c9;letter-spacing:1px}
+.nav{flex:1;overflow-y:auto;padding:0 10px}
+.nav-group{margin-bottom:14px}
+.nav-label{font-size:11px;letter-spacing:2px;color:#7c9cb5;padding:6px 10px}
+.nav-item{
+  display:flex;align-items:center;gap:8px;
+  padding:8px 10px;border-radius:7px;cursor:pointer;
+  font-size:13px;color:#c6d5e2;transition:.15s;
+  border-left:3px solid transparent;
+}
+.nav-item:hover{background:rgba(255,255,255,.07);color:#fff}
+.nav-item.active{background:rgba(255,255,255,.13);color:#fff;border-left-color:#28b3bd;font-weight:600}
+.nav-item .idx{font-family:var(--mono);font-size:11px;color:#7c9cb5;min-width:14px}
+.nav-item.active .idx{color:#5fd3d8}
+.side-foot{padding:14px 20px 0;font-size:11px;line-height:1.6;color:#7c9cb5;border-top:1px solid rgba(255,255,255,.09);margin:0 12px}
+
+/* ---------- 主区 ---------- */
+.main{flex:1;min-width:0;padding:22px 28px 40px}
+.toolbar{display:flex;justify-content:space-between;align-items:flex-start;gap:18px;margin-bottom:16px}
+.title-block h1{font-size:22px;margin:0 0 2px;letter-spacing:.5px}
+.title-block p{margin:0;color:var(--sub);font-size:12.5px}
+.actions{display:flex;gap:8px;flex-wrap:wrap}
+.btn{
+  border:1px solid var(--line);background:#fff;color:var(--ink);
+  padding:7px 13px;border-radius:7px;font-size:12.5px;cursor:pointer;
+  font-family:inherit;transition:.15s;white-space:nowrap;
+}
+.btn:hover{border-color:#b9c6d4;background:#f8fafc}
+.btn.primary{background:var(--brand);border-color:var(--brand);color:#fff}
+.btn.primary:hover{background:#0d3a58;border-color:#0d3a58}
+
+/* ---------- 卡片 ---------- */
+.card{
+  background:var(--panel);border:1px solid var(--line);border-radius:11px;
+  padding:16px 18px;margin-bottom:14px;box-shadow:0 1px 2px rgba(16,40,64,.04);
+}
+.card-head{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:12px;gap:10px}
+.card-title{font-size:13.5px;font-weight:700;letter-spacing:.5px;color:var(--brand)}
+.card-title span{font-weight:400;color:var(--sub);font-size:12px;margin-left:8px;letter-spacing:0}
+.card-note{font-size:11.5px;color:var(--sub)}
+
+.grid2{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:14px;align-items:start}
+.grid-params{display:grid;grid-template-columns:repeat(auto-fill,minmax(196px,1fr));gap:10px 14px}
+.group-label{
+  grid-column:1/-1;font-size:11.5px;color:var(--sub);letter-spacing:1px;
+  border-bottom:1px dashed var(--line);padding-bottom:4px;margin-top:2px;
+}
+.idx-shape-cap{grid-column:1/-1;font-size:14px;font-weight:600;color:#1f2c39;letter-spacing:.2px;padding-bottom:6px}
+.idx-shape-cap small{font-weight:400;font-size:12px;color:var(--sub);margin-left:6px;letter-spacing:0}
+
+.field label{display:flex;justify-content:space-between;align-items:baseline;font-size:12px;color:#3d4c5c;margin-bottom:3px;gap:6px}
+.field label b{font-weight:400;color:#8b98a6;font-family:var(--mono);font-size:10.5px}
+.field label b em{font-style:normal;color:#9aa7b4;font-size:10px;margin-left:4px}
+.inp{display:flex;align-items:center;border:1px solid var(--line);border-radius:6px;background:#fbfcfe;overflow:hidden}
+.inp:focus-within{border-color:var(--brand-2);box-shadow:0 0 0 2px rgba(14,125,136,.12);background:#fff}
+.inp input{
+  flex:1;min-width:0;border:0;background:transparent;padding:6px 8px;font-size:13px;
+  font-family:var(--mono);color:var(--ink);outline:none;
+}
+.inp span.unit{font-size:11px;color:#8b98a6;padding:0 8px;border-left:1px solid var(--line);white-space:nowrap;background:#f3f6fa;align-self:stretch;display:flex;align-items:center}
+.inp.ro{background:#f1f5f9;border-color:#dde5ee}
+.inp.ro .ro-val{flex:1;padding:6px 8px;font-family:var(--mono);font-size:13px;font-weight:600;color:#0b6a72}
+.inp.ro .tag-ro{font-size:10px;color:#fff;background:#0e7d88;padding:1px 5px;border-radius:3px;margin-right:6px;letter-spacing:.3px}
+.field .hint{font-size:10.5px;color:#96a2af;margin:2px 0 0}
+.rec-hint{font-size:11.8px;color:#4c5a68;line-height:1.65;background:#f7f9fc;border-left:3px solid #d9a400;border-radius:6px;padding:8px 10px;margin:0 0 10px}
+
+/* ---------- 指标 ---------- */
+.metrics{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:10px}
+.metric{background:var(--soft);border:1px solid var(--line);border-radius:9px;padding:10px 12px;min-width:0}
+.metric .k{font-size:11.5px;color:var(--sub);display:flex;justify-content:space-between;gap:6px}
+.metric .k i{font-style:normal;font-family:var(--mono);color:#9aa7b4;font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:56px}
+.metric .v{font-size:21px;font-weight:600;font-family:var(--mono);letter-spacing:-.3px;margin-top:2px;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:clip}
+.metric .u{font-size:11px;color:var(--sub);margin-top:-1px;line-height:1.2}
+.metric .v small{font-size:11px;font-weight:400;color:var(--sub);margin-left:3px;font-family:inherit}
+.mass-note{margin-top:12px;padding:10px 12px;background:#f6f8fb;border:1px solid var(--line);border-left:3px solid #0e7d88;border-radius:7px;font-size:12px;color:var(--ink);line-height:1.7;display:flex;flex-direction:column;gap:2px}
+.mass-note b{font-size:12px;color:var(--sub);font-weight:600;letter-spacing:.3px}
+.mass-note em{font-style:normal;font-family:var(--mono);font-weight:600;color:#0b6a72}
+/* ---------- 分度盘三种形式 ---------- */
+.idx-shape-row{margin-bottom:10px}
+.idx-shape-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.idx-shape{padding:6px 8px 2px;background:#fff;border:1px solid var(--line);border-radius:8px;cursor:pointer;transition:all .15s}
+.idx-shape svg{width:100%;height:66px;display:block}
+.idx-shape.on{border-color:#0e7d88;background:#f2fafb;box-shadow:inset 0 0 0 1px #cfe9eb}
+.idx-svg-wrap{margin:0 0 12px;padding:8px;background:#fbfcfe;border:1px solid var(--line);border-radius:8px}
+.idx-svg{width:100%;max-width:280px;height:auto;display:block;margin:0 auto}
+.idx-cap{margin:6px 0 0;font-size:11.5px;color:#5d6b7a;text-align:center;line-height:1.5}
+.sel-fig-wrap{padding:6px 10px 4px;background:#fbfcfe;border:1px solid var(--line);border-radius:8px}
+.sel-fig{width:100%;max-width:860px;height:auto;display:block;margin:0 auto}
+.inp select.fsel{flex:1;border:0;background:transparent;padding:6px 8px;font-size:12.5px;outline:none;font-family:inherit;color:var(--ink)}
+.metric.hl{background:#eef6f8;border-color:#bfdde1}
+.metric.hl .v{color:#0b5f68}
+.metric.warn{background:#fdf6e9;border-color:#ecd9b3}
+.metric.warn .v{color:#8a5a0b}
+.metric.bad{background:#fdefed;border-color:#ecc7c1}
+.metric.bad .v{color:#a02f22}
+
+/* ---------- 判定 ---------- */
+.check{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-bottom:1px dashed var(--line)}
+.check:last-child{border-bottom:0}
+.dot{width:9px;height:9px;border-radius:50%;margin-top:5px;flex:0 0 auto}
+.dot.ok{background:var(--ok)} .dot.warn{background:var(--warn)} .dot.bad{background:var(--bad)}
+.check .c-body{flex:1;min-width:0}
+.check .c-body p{margin:0;font-size:12.5px}
+.check .c-body p b{font-family:var(--mono);font-weight:600}
+.check .c-body small{color:var(--sub);font-size:11.5px;display:block;margin-top:1px}
+
+/* ---------- 表格 ---------- */
+table{width:100%;border-collapse:collapse;font-size:12px}
+thead th{
+  background:#f4f7fa;color:#47586a;font-weight:600;text-align:left;
+  padding:7px 8px;border-bottom:1px solid var(--line);white-space:nowrap;font-size:11.5px;
+}
+tbody td{padding:6px 8px;border-bottom:1px solid #eef2f6;vertical-align:middle}
+tbody tr:last-child td{border-bottom:0}
+tbody td.mono,thead th.mono{font-family:var(--mono)}
+td.num{font-family:var(--mono);text-align:right;white-space:nowrap}
+td.formula{color:#5d6b7a;font-family:var(--mono);font-size:11.5px}
+.table-wrap{overflow-x:auto}
+
+/* ---------- 曲线 ---------- */
+.chart-box{background:var(--soft);border:1px solid var(--line);border-radius:9px;padding:8px 10px 4px}
+.chart-box svg{width:100%;height:auto;display:block}
+.chart-cap{font-size:11px;color:var(--sub);text-align:center;padding:2px 0 6px}
+
+/* ---------- 电机推荐 ---------- */
+.motor-row.best td{background:#eef8f2}
+.motor-row.minok td{background:#fdf8ec}
+.motor-row.ok td{background:#f8fbfd}
+.tag{display:inline-block;padding:1px 7px;border-radius:20px;font-size:10.5px;border:1px solid transparent;white-space:nowrap}
+.tag.best{background:#e2f4ea;color:#176b41;border-color:#bfe3ce}
+.tag.warn{background:#fbf0dc;color:#8a6118;border-color:#ecd9b4}
+.tag.ok{background:#eaf1f8;color:#2c5b84;border-color:#c9dced}
+.tag.no{background:#f7f0ef;color:#8d5248;border-color:#e7d2cf}
+
+/* ---------- 惯量卡片 ---------- */
+.shape-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:14px}
+.shape-card{background:#fff;border:1px solid var(--line);border-radius:11px;padding:14px 16px}
+.shape-card h3{margin:0 0 2px;font-size:13px;color:var(--brand)}
+.shape-card .sc-sub{margin:0 0 10px;font-size:11.5px;color:var(--sub)}
+.shape-card .out{display:flex;gap:14px;margin-top:10px;padding-top:8px;border-top:1px dashed var(--line)}
+.shape-card .out div{font-size:12px;color:var(--sub)}
+.shape-card .out div b{display:block;font-family:var(--mono);font-size:16px;color:var(--ink);font-weight:600}
+.shape-card .out div b small{font-size:10.5px;color:var(--sub);font-weight:400;margin-left:3px}
+
+/* ---------- 说明页 ---------- */
+.doc h2{font-size:15px;margin:18px 0 8px;color:var(--brand);border-left:3px solid var(--brand-2);padding-left:9px}
+.doc p,.doc li{font-size:13px;color:#33414f;line-height:1.75}
+.doc li{margin-bottom:4px}
+.doc code{background:#f1f5f9;padding:1px 5px;border-radius:4px;font-family:var(--mono);font-size:12px}
+.kv{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:8px;margin:8px 0}
+.kv div{background:var(--soft);border:1px solid var(--line);border-radius:7px;padding:8px 10px;font-size:12px}
+.kv div b{display:block;font-family:var(--mono);font-size:11px;color:var(--sub);font-weight:400}
+
+.foot{margin-top:26px;padding-top:12px;border-top:1px solid var(--line);font-size:11.5px;color:#93a0ad;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+
+@media (max-width:1080px){
+  .grid2{grid-template-columns:1fr}
+  .sidebar{width:190px;flex:0 0 190px}
+}
+@media print{
+  body{background:#fff;font-size:12px}
+  .sidebar,.actions,.foot,.card-note{display:none!important}
+  .main{padding:0}
+  .card{border:1px solid #ccc;box-shadow:none;page-break-inside:avoid;margin-bottom:10px}
+  .metric .v{font-size:18px}
+  .grid2{grid-template-columns:1fr}
+  @page{margin:12mm}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="logo">ZPY</div>
+      <div class="brand-text">伺服选型计算<em>台众精密内部使用01</em></div>
+    </div>
+    <nav class="nav" id="nav"></nav>
+    <div class="side-foot">公式依据《ZPY-伺服选型计算V1.1公式》<br>结果为初选值，须结合电机样本复核</div>
+  </aside>
+  <main class="main">
+    <div class="toolbar">
+      <div class="title-block">
+        <h1 id="pageTitle">—</h1>
+        <p id="pageDesc"></p>
+      </div>
+      <div class="actions">
+        <button class="btn" id="btnReset" type="button">恢复默认</button>
+        <button class="btn" id="btnExport" type="button">导出计算书</button>
+        <button class="btn primary" id="btnPrint" type="button">打印 / 存 PDF</button>
+      </div>
+    </div>
+    <div id="view"></div>
+    <footer class="foot">
+      <span>ZPY · 伺服选型计算软件 V1.1</span>
+      <span>计算公式来源：ZPY-伺服选型计算V1.1公式.xls（12 个工作表）</span>
+    </footer>
+  </main>
+</div>
+<script>
+/* ENGINE-START */
+const PI = Math.PI;
+const G = 9.8;
+const RHO_STEEL = 7900;
+
+/* ---------- 数值格式 ---------- */
+function fmt(x){
+  if (x === null || x === undefined) return '—';
+  const v = typeof x === 'number' ? x : parseFloat(x);
+  if (!isFinite(v)) return '—';
+  const a = Math.abs(v);
+  if (a === 0) return '0';
+  if (a < 1e-4 || a >= 1e5) return v.toExponential(3).replace('e+', 'e');
+  if (a >= 1e4) return Math.round(v).toString();
+  let s = v.toPrecision(4);
+  if (s.indexOf('e') >= 0) return s;
+  if (s.indexOf('.') >= 0) s = s.replace(/0+$/, '').replace(/\.$/, '');
+  return s;
+}
+function pct(x){ return fmt(x * 100); }
+
+/* ---------- 电机库（来源：原表“惯量计算”工作表松下参考数据，单位 ×10⁻⁴ kg·m²） ---------- */
+const MOTORS = [
+  { p: 50,   n: 3000, j: 0.034, jb: 0.042 },
+  { p: 100,  n: 3000, j: 0.071, jb: 0.074 },
+  { p: 200,  n: 3000, j: 0.29,  jb: 0.31  },
+  { p: 400,  n: 3000, j: 0.56,  jb: 0.58  },
+  { p: 750,  n: 3000, j: 1.56,  jb: 1.66  },
+  { p: 1000, n: 3000, j: 2.03,  jb: 2.13  },
+  { p: 1500, n: 2000, j: 3.1,   jb: 3.45  },
+  { p: 2000, n: 2000, j: 4.06,  jb: 4.41  },
+  { p: 3000, n: 2000, j: 7.04,  jb: 7.38  },
+  { p: 4000, n: 2000, j: 14.4,  jb: 15.6  },
+  { p: 5000, n: 2000, j: 19,    jb: 20.2  }
+];
+const OVERLOAD = 2.5; // 伺服峰值转矩倍数
+
+/* ---------- 汇川 MS1 系列：功率 / 额定转矩 / 额定转速 / 转子惯量 ----------
+   来源：《汇川伺服电机 MS1 系列伺服电机选型手册》2021-02-24，第 2 章各机型规格页
+   惯量单位 kg·cm²（1 kg·cm² = 1×10⁻⁴ kg·m²，与 JM 输入框同单位）            */
+const MS1 = [
+  { p: 0.03, b: 25,  m: 'MS1H1-03B30CB', n: 3000, Tr: 0.0955, jn: 0.00668, jb: 0.00668 },
+  { p: 0.05, b: 40,  m: 'MS1H1-05B30CB', n: 3000, Tr: 0.16,   jn: 0.026,   jb: 0.028 },
+  { p: 0.1,  b: 40,  m: 'MS1H1-10B30CB', n: 3000, Tr: 0.32,   jn: 0.041,   jb: 0.043 },
+  { p: 0.2,  b: 60,  m: 'MS1H1-20B30CB', n: 3000, Tr: 0.64,   jn: 0.207,   jb: 0.22 },
+  { p: 0.4,  b: 60,  m: 'MS1H1-40B30CB', n: 3000, Tr: 1.27,   jn: 0.376,   jb: 0.39 },
+  { p: 0.55, b: 80,  m: 'MS1H1-55B30CB', n: 3000, Tr: 1.75,   jn: 1.06,    jb: 1.06 },
+  { p: 0.75, b: 80,  m: 'MS1H1-75B30CB', n: 3000, Tr: 2.39,   jn: 1.38,    jb: 1.43 },
+  { p: 1.0,  b: 80,  m: 'MS1H1-10C30CB', n: 3000, Tr: 3.18,   jn: 1.75,    jb: 1.86 },
+  { p: 1.0,  b: 100, m: 'MS1H2-10C30C*', n: 3000, Tr: 3.18,   jn: 1.87,    jb: 3.12 },
+  { p: 1.5,  b: 100, m: 'MS1H2-15C30C*', n: 3000, Tr: 4.90,   jn: 2.46,    jb: 3.71 },
+  { p: 2.0,  b: 100, m: 'MS1H2-20C30CD-A331Z', n: 3000, Tr: 6.36, jn: 3.06, jb: 3.06 },
+  { p: 2.0,  b: 100, m: 'MS1H2-20C30CD-A334Z-S4', n: 3000, Tr: 6.36, jn: 4.31, jb: 4.31 },
+  { p: 2.5,  b: 100, m: 'MS1H2-25C30CD-A331Z', n: 3000, Tr: 7.96, jn: 3.65, jb: 3.65 },
+  { p: 2.5,  b: 100, m: 'MS1H2-25C30CD-A334Z-S4', n: 3000, Tr: 7.96, jn: 4.9, jb: 4.9 },
+  { p: 3.0,  b: 130, m: 'MS1H2-30C30CD-A331Z', n: 3000, Tr: 9.80, jn: 7.72, jb: 7.72 },
+  { p: 3.0,  b: 130, m: 'MS1H2-30C30CD-A334Z-S4', n: 3000, Tr: 9.80, jn: 10.22, jb: 10.22 },
+  { p: 4.0,  b: 130, m: 'MS1H2-40C30CD-A331Z', n: 3000, Tr: 12.6, jn: 12.1, jb: 12.1 },
+  { p: 4.0,  b: 130, m: 'MS1H2-40C30CD-A334Z-S4', n: 3000, Tr: 12.6, jn: 14.6, jb: 14.6 },
+  { p: 5.0,  b: 130, m: 'MS1H2-50C30CD-A331Z', n: 3000, Tr: 15.8, jn: 15.4, jb: 15.4 },
+  { p: 5.0,  b: 130, m: 'MS1H2-50C30CD-A334Z-S4', n: 3000, Tr: 15.8, jn: 17.9, jb: 17.9 },
+  { p: 0.1,  b: 40,  m: 'MS1H4-10B30CB', n: 3000, Tr: 0.32,   jn: 0.102,   jb: 0.104 },
+  { p: 0.4,  b: 60,  m: 'MS1H4-40B30CB', n: 3000, Tr: 1.27,   jn: 0.657,   jb: 0.667 },
+  { p: 0.75, b: 80,  m: 'MS1H4-75B30CB', n: 3000, Tr: 2.39,   jn: 2.0,     jb: 2.012 },
+  { p: 0.85, b: 130, m: 'MS1H3-85B15C*', n: 1500, Tr: 5.39,   jn: 13.3,    jb: 14.0 },
+  { p: 1.3,  b: 130, m: 'MS1H3-13C15C*', n: 1500, Tr: 8.34,   jn: 17.8,    jb: 18.5 },
+  { p: 1.8,  b: 130, m: 'MS1H3-18C15CD', n: 1500, Tr: 11.5,   jn: 25.0,    jb: 25.7 },
+  { p: 2.9,  b: 180, m: 'MS1H3-29C15CD', n: 1500, Tr: 18.6,   jn: 55.0,    jb: 57.2 },
+  { p: 4.4,  b: 180, m: 'MS1H3-44C15CD', n: 1500, Tr: 28.4,   jn: 88.9,    jb: 90.8 },
+  { p: 5.5,  b: 180, m: 'MS1H3-55C15CD', n: 1500, Tr: 35.0,   jn: 107.0,   jb: 109.5 },
+  { p: 7.5,  b: 180, m: 'MS1H3-75C15CD', n: 1500, Tr: 48.0,   jn: 141.0,   jb: 143.1 }
+];
+function ms1ByP(p, jn){ return MS1.find(m => Math.abs(m.p - p) < 1e-9 && (jn === undefined || Math.abs(m.jn - jn) < 1e-9)); }
+function ms1PowerTxt(m){ return m.p < 1 ? (m.p * 1000).toFixed(0) + ' W' : m.p + ' kW'; }
+const MS1_SERIES = { H1: '低惯量·小容量', H2: '低惯量·中容量', H3: '中惯量·中容量', H4: '中惯量·小容量' };
+function ms1Series(m){ const k = m.m.slice(3, 5); return (MS1_SERIES[k] || '') + ' ' + k; }
+/* 下拉项：值用数组下标，label 带功率 / 转速 / 型号 / 手册惯量 */
+const MS1_OPTS = [{ v: '', t: '自定义 / 保留手填值' }].concat(
+  MS1.map((m, i) => ({ v: String(i),
+    t: ms1PowerTxt(m) + ' · ' + m.n + ' rpm · ' + m.m + ' · J ' + m.jn })
+));
+function ms1ByIndex(i){
+  const k = parseInt(i, 10);
+  return (isNaN(k) || k < 0) ? null : MS1[k];
+}
+/* 按所选型号 + 抱闸形式，把手册惯量写入 JM */
+function applyMS1(vals){
+  const m = ms1ByIndex(vals.Jsrc);
+  if (!m) return false;
+  vals.Jm = (vals.Jbrake === 'b') ? m.jb : m.jn;
+  return true;
+}
+
+
+function motorTr(m){ return 9550 * (m.p / 1000) / m.n; }   // 额定转矩 N·m
+function motorJ(m, brake){ return (brake ? m.jb : m.j) * 1e-4; } // 转子惯量 kg·m²
+
+/* 预选用的机型库：汇川 MS1 系列（取自 MS1 选型手册，按功率升序、同功率按惯量升序） */
+const MS1_CATALOG = MS1.slice().sort((a, b) => (a.p - b.p) || (a.jn - b.jn));
+
+function recommendMotors(req){
+  const brake = !!req.brake;
+  const lim = req.ratioMax > 0 ? req.ratioMax : 15;     /* 惯量比允许上限（用户可改） */
+  const overT = req.overTarget > 0 ? req.overTarget : 2; /* 过载允许倍数（建议上限，硬上限 2.5） */
+  const rows = MS1_CATALOG.map(m => {
+    const Tr = 9550 * m.p / m.n;                          /* 手册额定转矩（功率 kW） */
+    const Jm = (brake ? m.jb : m.jn) * 1e-4;              /* 手册转子惯量 kg·cm² → kg·m² */
+    const ratio = Jm > 0 ? req.Jload / Jm : Infinity;
+    const over = Tr > 0 ? req.TM / Tr : Infinity;         /* 峰值 ÷ 额定：过载倍数 */
+    const speedOk = req.NM <= m.n * 1.0001;
+    const contOk = req.TL <= Tr * 1.0001;
+    const peakOk = req.TM <= OVERLOAD * Tr * 1.0001;      /* 硬上限 2.5 倍 */
+    const ideal = ratio <= 5;        /* 步进电机 / 高响应场合 */
+    const usable = ratio <= lim;     /* 用户设定的允许上限，作为选型合格线 */
+    const ok = speedOk && contOk && peakOk && usable;
+    const balanced = ok && over <= overT * 1.0001;        /* 综合：惯量比合格且过载留余量 */
+    return { m, Tr, Jm, ratio, over, speedOk, contOk, peakOk, ideal, usable, ok, balanced,
+             level: ok ? 'ok' : 'no' };
+  });
+  /* 首选（综合）= 惯量比 ≤ 上限、过载 ≤ 目标倍数的最小功率；若无则退回“勉强合格”的最小规格 */
+  const best = rows.find(r => r.balanced) || rows.find(r => r.ok) || null;
+  const minOk = rows.find(r => r.ok) || null;
+  const firstOk = minOk;
+  return { rows, best, minOk, firstOk, ratioMax: lim, overTarget: overT };
+}
+
+/* ---------- 常用判定（伺服：≤ 上限可用，≤ 5 为高响应；步进：≤ 5） ---------- */
+function inertiaState(ratio, lim){
+  const mx = lim > 0 ? lim : 15;
+  if (!isFinite(ratio)) return 'bad';
+  if (ratio <= 5) return 'ok';
+  if (ratio <= mx) return 'warn';
+  return 'bad';
+}
+function inertiaText(ratio, lim){
+  const mx = lim > 0 ? lim : 15;
+  const s = inertiaState(ratio, mx);
+  if (s === 'ok') return { state: s, text: '惯量比 ' + fmt(ratio) + ' ≤ 5，匹配良好（步进电机 / 高响应要求）' };
+  if (s === 'warn') return { state: s, text: '惯量比 ' + fmt(ratio) + ' 在 5～' + fmt(mx) + ' 之间，伺服可用（响应略慢）；步进电机需 ≤ 5' };
+  return { state: s, text: '惯量比 ' + fmt(ratio) + ' > ' + fmt(mx) + '，超出设定上限，建议加减速机' };
+}
+function reducerHint(Jload, Jm, target){
+  if (!(Jm > 0)) return '';
+  const need = Math.sqrt(Jload / (target * Jm));
+  return need > 1 ? Math.ceil(need * 10) / 10 : 1;
+}
+
+/* ---------- 模块 1/2：滚珠丝杠（水平 / 垂直） ---------- */
+function computeScrew(v){
+  const PB = v.PB / 1000, LB = v.LB / 1000, DB = v.DB / 1000, DC = v.DC / 1000;
+  const Jm = v.Jm * 1e-4;
+  const t0 = v.t * v.kA;
+  const rad = v.angle * PI / 180;
+  const cosA = Math.cos(rad), sinA = Math.sin(rad);
+
+  const Nload = v.Vl / PB;                 // 负载轴（丝杠）转速 rpm
+  const NM = Nload * v.i;                  // 电机转速 rpm
+  const F = v.FA + v.M * G * (sinA + v.mu * cosA);
+  const TLload = F * PB / (2 * PI * v.eta);
+  const TL = TLload / v.i;
+
+  const JL = v.M * Math.pow(PB / (2 * PI), 2);
+  const JB = PI * RHO_STEEL * LB * Math.pow(DB, 4) / 32;
+  const JC = v.MC * DC * DC / 8;
+  const Jsum = JL + JB + JC;
+  const Jload = Jsum / (v.i * v.i);
+  const TS = 2 * PI * NM * (Jm + Jload) / (60 * t0);
+  const TM = (TL + TS) * v.S;
+  const ratio = Jload / Jm;
+
+  const pReq = TM * NM / 9550;
+  const pCont = TL * NM / 9550;
+  const rec = recommendMotors({ TM, TL, NM, Jload });
+
+  const detail = [
+    { name: '加速时间', sym: 't0', formula: 't0 = t · A', value: fmt(t0), unit: 's',
+      sub: fmt(v.t) + ' × ' + fmt(v.kA) },
+    { name: '丝杠（负载轴）转速', sym: 'N', formula: 'N = Vl / PB', value: fmt(Nload), unit: 'rpm',
+      sub: fmt(v.Vl) + ' ÷ ' + fmt(PB) },
+    { name: '电机转速', sym: 'NM', formula: 'NM = N · i', value: fmt(NM), unit: 'rpm',
+      sub: fmt(Nload) + ' × ' + fmt(v.i) },
+    { name: '轴向负载', sym: 'F', formula: 'F = FA + M·g·(sinα + μ·cosα)', value: fmt(F), unit: 'N',
+      sub: fmt(v.M) + '×9.8×(' + fmt(sinA) + ' + ' + fmt(v.mu) + '×' + fmt(cosA) + ') + ' + fmt(v.FA) },
+    { name: '负载转矩（负载轴）', sym: 'TL', formula: 'TL = F·PB / (2π·η)', value: fmt(TLload), unit: 'N·m',
+      sub: fmt(F) + '×' + fmt(PB) + ' / (2π×' + fmt(v.eta) + ')' },
+    { name: '负载转矩（电机轴）', sym: 'TLM', formula: 'TLM = TL / i', value: fmt(TL), unit: 'N·m',
+      sub: fmt(TLload) + ' ÷ ' + fmt(v.i) },
+    { name: '直线运动部分惯量', sym: 'JL', formula: 'JL = M·(PB/2π)²', value: fmt(JL), unit: 'kg·m²',
+      sub: fmt(v.M) + '×(' + fmt(PB) + '/2π)²' },
+    { name: '滚珠丝杠惯量', sym: 'JB', formula: 'JB = π·ρ·LB·DB⁴ / 32', value: fmt(JB), unit: 'kg·m²',
+      sub: 'π×7900×' + fmt(LB) + '×' + fmt(DB) + '⁴/32' },
+    { name: '联轴器惯量', sym: 'JC', formula: 'JC = MC·DC² / 8', value: fmt(JC), unit: 'kg·m²',
+      sub: fmt(v.MC) + '×' + fmt(DC) + '²/8' },
+    { name: '总负载惯量', sym: 'JL总', formula: 'J = JL + JB + JC', value: fmt(Jsum), unit: 'kg·m²',
+      sub: fmt(JL) + ' + ' + fmt(JB) + ' + ' + fmt(JC) },
+    { name: '折算到电机轴惯量', sym: 'JLM', formula: 'JLM = J / i²', value: fmt(Jload), unit: 'kg·m²',
+      sub: fmt(Jsum) + ' ÷ ' + fmt(v.i) + '²' },
+    { name: '启动转矩', sym: 'TS', formula: 'TS = 2π·NM·(JM + JLM) / (60·t0)', value: fmt(TS), unit: 'N·m',
+      sub: '2π×' + fmt(NM) + '×(' + fmt(Jm) + '+' + fmt(Jload) + ')/(60×' + fmt(t0) + ')' },
+    { name: '必须转矩', sym: 'TM', formula: 'TM = (TLM + TS) · S', value: fmt(TM), unit: 'N·m',
+      sub: '(' + fmt(TL) + ' + ' + fmt(TS) + ') × ' + fmt(v.S) },
+    { name: '所需功率（峰值）', sym: 'P', formula: 'P = TM·NM / 9550', value: fmt(pReq), unit: 'kW',
+      sub: fmt(TM) + '×' + fmt(NM) + '/9550' }
+  ];
+
+  const metrics = [
+    { k: '电机转速', sym: 'NM', v: fmt(NM), u: 'rpm' },
+    { k: '必须转矩', sym: 'TM', v: fmt(TM), u: 'N·m', tone: 'hl' },
+    { k: '负载转矩', sym: 'TL', v: fmt(TL), u: 'N·m' },
+    { k: '启动转矩', sym: 'TS', v: fmt(TS), u: 'N·m' },
+    { k: '总负载惯量', sym: 'J', v: fmt(Jsum), u: 'kg·m²' },
+    { k: '惯量比', sym: 'J/JM', v: fmt(ratio), u: '—', tone: inertiaState(ratio) === 'ok' ? '' : (inertiaState(ratio) === 'warn' ? 'warn' : 'bad') }
+  ];
+
+  const it = inertiaText(ratio);
+  const checks = [
+    { state: it.state, title: it.text,
+      note: it.state === 'ok' ? '折算惯量比 = ' + fmt(Jload) + ' / ' + fmt(Jm) + '（电机惯量）'
+            : '建议减速比 i ≥ ' + fmt(reducerHint(Jsum, Jm, 5)) + '（按惯量比 5 计）' },
+    { state: rec.best ? 'ok' : 'bad',
+      title: rec.best ? '推荐电机：' + rec.best.m.p + 'W（额定 ' + fmt(rec.best.Tr) + ' N·m / ' + rec.best.m.n + ' rpm）'
+                      : '现有电机库无直接匹配，需加减速机或选更大规格',
+      note: rec.best ? '校核：峰值需求 ' + fmt(TM) + ' ≤ 2.5×额定 ' + fmt(OVERLOAD * rec.best.Tr) + '，惯量比 ' + fmt(rec.best.ratio)
+                     : '可加大减速比 i，或降低加速度（增大定位时间 t）' },
+    { state: 'ok', title: '所需功率（峰值）≈ ' + fmt(pReq) + ' kW，连续 ≈ ' + fmt(pCont) + ' kW',
+      note: '功率估算按 P = T·N/9550，未含传动效率与余量' }
+  ];
+
+  return { NM, TL, TS, TM, Jsum, Jload, Jm, ratio, metrics, detail, checks,
+           chart: { t0, t: v.t, vmax: NM, vunit: 'rpm', label: '电机转速' },
+           rec, pReq };
+}
+
+/* ---------- 模块 3：皮带轮间歇运动 ---------- */
+function computeBeltIndex(v){
+  const D = v.D / 1000;
+  const Jm = v.Jm * 1e-4;
+  const t0 = v.t * v.kA;
+  const rad = v.angle * PI / 180, sinA = Math.sin(rad), cosA = Math.cos(rad);
+
+  const beta = 2 * (v.L / D) / (t0 * (v.t - t0));        // 减速机输出轴角加速度
+  const N = beta * t0 / (2 * PI) * 60;                    // 输出轴最大转速
+  const betaM = v.i * beta;
+  const NM = N * v.i;
+
+  const F = v.FA + v.mL * G * (sinA + v.mu * cosA);
+  const TL = F * D / (2 * v.eta);
+  const TLM = TL / (v.i * v.etaG);
+
+  const JM1 = v.mL * Math.pow(D / 2, 2);
+  const JM2 = v.m2 * D * D / 8;
+  const JL = JM1 + 2 * JM2;
+  const Jload = JL / (v.i * v.i);
+  const Jsum = Jload + Jm;
+  const TS = Jsum * betaM / v.etaG;
+  const TM = (TLM + TS) * v.S;
+  const ratio = Jload / Jm;
+  const pReq = TM * NM / 9550;
+  const rec = recommendMotors({ TM, TL: TLM, NM, Jload });
+
+  const detail = [
+    { name: '加速时间', sym: 't0', formula: 't0 = t · A', value: fmt(t0), unit: 's', sub: fmt(v.t) + ' × ' + fmt(v.kA) },
+    { name: '输出轴角加速度', sym: 'β', formula: 'β = 2(L/D) / [t0·(t − t0)]', value: fmt(beta), unit: 'rad/s²',
+      sub: '2×(' + fmt(v.L) + '/' + fmt(D) + ')/(' + fmt(t0) + '×' + fmt(v.t - t0) + ')' },
+    { name: '输出轴最高转速', sym: 'N', formula: 'N = β·t0·60 / 2π', value: fmt(N), unit: 'rpm',
+      sub: fmt(beta) + '×' + fmt(t0) + '×60/2π' },
+    { name: '电机轴角加速度', sym: 'βM', formula: 'βM = i·β', value: fmt(betaM), unit: 'rad/s²', sub: fmt(v.i) + '×' + fmt(beta) },
+    { name: '电机转速', sym: 'NM', formula: 'NM = N·i', value: fmt(NM), unit: 'rpm', sub: fmt(N) + '×' + fmt(v.i) },
+    { name: '轴向负载', sym: 'F', formula: 'F = FA + mL·g·(sinα + μ·cosα)', value: fmt(F), unit: 'N',
+      sub: fmt(v.mL) + '×9.8×(' + fmt(sinA) + '+' + fmt(v.mu) + '×' + fmt(cosA) + ')' },
+    { name: '滚筒轴负载转矩', sym: 'TL', formula: 'TL = F·D / (2·η)', value: fmt(TL), unit: 'N·m',
+      sub: fmt(F) + '×' + fmt(D) + '/(2×' + fmt(v.eta) + ')' },
+    { name: '电机轴负载转矩', sym: 'TLM', formula: 'TLM = TL / (i·ηG)', value: fmt(TLM), unit: 'N·m',
+      sub: fmt(TL) + '/(' + fmt(v.i) + '×' + fmt(v.etaG) + ')' },
+    { name: '皮带与工作物惯量', sym: 'JM1', formula: 'JM1 = mL·(D/2)²', value: fmt(JM1), unit: 'kg·m²',
+      sub: fmt(v.mL) + '×(' + fmt(D) + '/2)²' },
+    { name: '滚筒惯量', sym: 'JM2', formula: 'JM2 = m2·D² / 8', value: fmt(JM2), unit: 'kg·m²',
+      sub: fmt(v.m2) + '×' + fmt(D) + '²/8' },
+    { name: '折算到输出轴负载惯量', sym: 'JL', formula: 'JL = JM1 + 2·JM2', value: fmt(JL), unit: 'kg·m²',
+      sub: fmt(JM1) + ' + 2×' + fmt(JM2) },
+    { name: '折算到电机轴惯量', sym: 'JLM', formula: 'JLM = JL / i²', value: fmt(Jload), unit: 'kg·m²',
+      sub: fmt(JL) + ' ÷ ' + fmt(v.i) + '²' },
+    { name: '电机轴加速转矩', sym: 'TS', formula: 'TS = (JLM + JM)·βM / ηG', value: fmt(TS), unit: 'N·m',
+      sub: '(' + fmt(Jload) + '+' + fmt(Jm) + ')×' + fmt(betaM) + '/' + fmt(v.etaG) },
+    { name: '必须转矩', sym: 'TM', formula: 'TM = (TLM + TS)·S', value: fmt(TM), unit: 'N·m',
+      sub: '(' + fmt(TLM) + '+' + fmt(TS) + ')×' + fmt(v.S) }
+  ];
+
+  const metrics = [
+    { k: '电机转速', sym: 'NM', v: fmt(NM), u: 'rpm' },
+    { k: '必须转矩', sym: 'TM', v: fmt(TM), u: 'N·m', tone: 'hl' },
+    { k: '负载转矩', sym: 'TLM', v: fmt(TLM), u: 'N·m' },
+    { k: '加速转矩', sym: 'TS', v: fmt(TS), u: 'N·m' },
+    { k: '总负载惯量', sym: 'JL', v: fmt(JL), u: 'kg·m²' },
+    { k: '惯量比', sym: 'JLM/JM', v: fmt(ratio), u: '—', tone: inertiaState(ratio) === 'ok' ? '' : (inertiaState(ratio) === 'warn' ? 'warn' : 'bad') }
+  ];
+
+  const it = inertiaText(ratio);
+  const checks = [
+    { state: it.state, title: it.text, note: '折算惯量比 = ' + fmt(Jload) + ' / ' + fmt(Jm) },
+    { state: rec.best ? 'ok' : 'bad',
+      title: rec.best ? '推荐电机：' + rec.best.m.p + 'W（额定 ' + fmt(rec.best.Tr) + ' N·m / ' + rec.best.m.n + ' rpm）' : '无直接匹配，需增大减速比',
+      note: rec.best ? '峰值需求 ' + fmt(TM) + ' ≤ 2.5×额定 ' + fmt(OVERLOAD * rec.best.Tr) : '可加大 i 或延长定位时间 t' },
+    { state: 'ok', title: '所需功率（峰值）≈ ' + fmt(pReq) + ' kW', note: 'P = TM·NM/9550' }
+  ];
+
+  return { NM, TL: TLM, TS, TM, Jsum: JL, Jload, Jm, ratio, metrics, detail, checks,
+           chart: { t0, t: v.t, vmax: NM, vunit: 'rpm', label: '电机转速' }, rec, pReq };
+}
+
+/* ---------- 模块 4：皮带轮连续运动 ---------- */
+function computeBeltCont(v){
+  const D = v.D / 1000;
+  const Jm = v.Jm * 1e-4;
+  const rad = v.angle * PI / 180, sinA = Math.sin(rad), cosA = Math.cos(rad);
+
+  const N = v.V / (PI * D);
+  const NM = N * v.i;
+  const F = v.FA + v.mL * G * (sinA + v.mu * cosA);
+  const TL = F * D / (2 * v.eta);
+  const TLM = TL / (v.i * v.etaG);
+  const JM1 = v.mL * Math.pow(D / 2, 2);
+  const JM2 = v.m2 * D * D / 8;
+  const JL = JM1 + 2 * JM2;
+  const Jload = JL / (v.i * v.i);
+  const Jsum = Jload + Jm;
+  const TS = 0;
+  const TM = (TLM + TS) * v.S;
+  const ratio = Jload / Jm;
+  const pReq = TM * NM / 9550;
+  const rec = recommendMotors({ TM, TL: TLM, NM, Jload });
+
+  const detail = [
+    { name: '输出轴转速', sym: 'N', formula: 'N = V / (π·D)', value: fmt(N), unit: 'rpm',
+      sub: fmt(v.V) + '/(π×' + fmt(D) + ')' },
+    { name: '电机转速', sym: 'NM', formula: 'NM = N·i', value: fmt(NM), unit: 'rpm', sub: fmt(N) + '×' + fmt(v.i) },
+    { name: '轴向负载', sym: 'F', formula: 'F = FA + mL·g·(sinα + μ·cosα)', value: fmt(F), unit: 'N',
+      sub: fmt(v.mL) + '×9.8×(' + fmt(sinA) + '+' + fmt(v.mu) + '×' + fmt(cosA) + ')' },
+    { name: '滚筒轴负载转矩', sym: 'TL', formula: 'TL = F·D / (2·η)', value: fmt(TL), unit: 'N·m',
+      sub: fmt(F) + '×' + fmt(D) + '/(2×' + fmt(v.eta) + ')' },
+    { name: '电机轴负载转矩', sym: 'TLM', formula: 'TLM = TL / (i·ηG)', value: fmt(TLM), unit: 'N·m',
+      sub: fmt(TL) + '/(' + fmt(v.i) + '×' + fmt(v.etaG) + ')' },
+    { name: '皮带与工作物惯量', sym: 'JM1', formula: 'JM1 = mL·(D/2)²', value: fmt(JM1), unit: 'kg·m²' },
+    { name: '滚筒惯量', sym: 'JM2', formula: 'JM2 = m2·D²/8', value: fmt(JM2), unit: 'kg·m²' },
+    { name: '折算到输出轴负载惯量', sym: 'JL', formula: 'JL = JM1 + 2·JM2', value: fmt(JL), unit: 'kg·m²' },
+    { name: '折算到电机轴惯量', sym: 'JLM', formula: 'JLM = JL / i²', value: fmt(Jload), unit: 'kg·m²' },
+    { name: '必须转矩', sym: 'TM', formula: 'TM = TLM · S（连续运动不计启动转矩）', value: fmt(TM), unit: 'N·m',
+      sub: fmt(TLM) + '×' + fmt(v.S) }
+  ];
+
+  const metrics = [
+    { k: '电机转速', sym: 'NM', v: fmt(NM), u: 'rpm' },
+    { k: '必须转矩', sym: 'TM', v: fmt(TM), u: 'N·m', tone: 'hl' },
+    { k: '负载转矩', sym: 'TLM', v: fmt(TLM), u: 'N·m' },
+    { k: '总负载惯量', sym: 'JL', v: fmt(JL), u: 'kg·m²' },
+    { k: '惯量比', sym: 'JLM/JM', v: fmt(ratio), u: '—', tone: inertiaState(ratio) === 'ok' ? '' : (inertiaState(ratio) === 'warn' ? 'warn' : 'bad') },
+    { k: '所需功率', sym: 'P', v: fmt(pReq), u: 'kW' }
+  ];
+
+  const it = inertiaText(ratio);
+  const checks = [
+    { state: it.state, title: it.text, note: '连续运转只校核负载转矩与惯量匹配，启动转矩可忽略' },
+    { state: rec.best ? 'ok' : 'bad',
+      title: rec.best ? '推荐电机：' + rec.best.m.p + 'W（额定 ' + fmt(rec.best.Tr) + ' N·m）' : '无直接匹配，需增大减速比',
+      note: rec.best ? '峰值需求 ' + fmt(TM) + ' ≤ 2.5×额定 ' + fmt(OVERLOAD * rec.best.Tr) : '可加大 i' }
+  ];
+
+  return { NM, TL: TLM, TS, TM, Jsum: JL, Jload, Jm, ratio, metrics, detail, checks,
+           chart: null, rec, pReq };
+}
+
+/* ---------- 模块 5：分度盘 ---------- */
+/* 分度盘工作台质量 / 惯量：三种形状（圆盘、长方形、圆柱体） */
+function tableGeo(v){
+  const s = v.shape || 'disc';
+  const rho = v.rho;
+  if (s === 'rect') {
+    const L = (v.LB || 0) / 1000, W = (v.WB || 0) / 1000, H = (v.HB || 0) / 1000;
+    const m = rho * L * W * H;
+    const J = m * (L * L + W * W) / 12;
+    return { shape: s, name: '长方形', m, J,
+      mForm: 'MT = ρ·LB·WB·HB', mSub: fmt(rho) + '×' + fmt(L) + '×' + fmt(W) + '×' + fmt(H),
+      jForm: 'JT = m·(LB² + WB²) / 12', jSub: fmt(m) + '×(' + fmt(L) + '²+' + fmt(W) + '²)/12' };
+  }
+  if (s === 'cyl') {
+    const D = (v.DC || 0) / 1000, L = (v.HC || 0) / 1000;
+    const m = PI * rho * L * D * D / 4;
+    const J = m * (D * D / 16 + L * L / 12);   /* 圆柱横放，绕竖直（垂直于轴线）中心轴 */
+    return { shape: s, name: '圆柱体（横放）', m, J,
+      mForm: 'MT = π·ρ·HC·DC² / 4', mSub: 'π×' + fmt(rho) + '×' + fmt(L) + '×' + fmt(D) + '²/4',
+      jForm: 'JT = m·(DC²/16 + HC²/12)', jSub: fmt(m) + '×(' + fmt(D) + '²/16+' + fmt(L) + '²/12)' };
+  }
+  const D = (v.DT || 0) / 1000, H = (v.LT || 0) / 1000;
+  const m = PI * rho * H * D * D / 4;
+  const J = PI * rho * H * Math.pow(D, 4) / 32;
+  return { shape: 'disc', name: '圆盘', m, J,
+    mForm: 'MT = π·ρ·LT·DT² / 4', mSub: 'π×' + fmt(rho) + '×' + fmt(H) + '×' + fmt(D) + '²/4',
+    jForm: 'JT = π·ρ·LT·DT⁴ / 32', jSub: 'π×' + fmt(rho) + '×' + fmt(H) + '×' + fmt(D) + '⁴/32' };
+}
+
+/* 工作物（工件）质量 / 自转惯量：同样分圆盘、长方形、圆柱体；密度 ρw 填 0 时沿用工作台密度 */
+function workGeo(v){
+  const s = v.wshape || 'disc';
+  const rho = (v.rhoW > 0) ? v.rhoW : v.rho;
+  /* 转盘为圆盘时，工件与台面同直径、同厚度、同密度（原表 DW/LW 与 DT/LT 重复，已从界面移除） */
+  if ((v.shape || 'disc') === 'disc') {
+    const D = (v.DT || 0) / 1000, H = (v.LT || 0) / 1000;
+    const m = PI * v.rho * H * D * D / 4;
+    const J = PI * v.rho * H * Math.pow(D, 4) / 32;
+    return { shape: 'disc', name: '圆盘（与台面同尺寸）', rho: v.rho, m, J,
+      mForm: 'mw = π·ρ·LT·DT² / 4', mSub: 'π×' + fmt(v.rho) + '×' + fmt(H) + '×' + fmt(D) + '²/4',
+      jForm: 'JW1 = π·ρ·LT·DT⁴ / 32', jSub: 'π×' + fmt(v.rho) + '×' + fmt(H) + '×' + fmt(D) + '⁴/32' };
+  }
+  if (s === 'rect') {
+    const L = (v.WL || 0) / 1000, W = (v.WW || 0) / 1000, H = (v.WH || 0) / 1000;
+    const m = rho * L * W * H;
+    const J = m * (L * L + W * W) / 12;
+    return { shape: s, name: '长方形', rho, m, J,
+      mForm: 'mw = ρw·WL·WW·WH', mSub: fmt(rho) + '×' + fmt(L) + '×' + fmt(W) + '×' + fmt(H),
+      jForm: 'JW1 = m·(WL² + WW²) / 12', jSub: fmt(m) + '×(' + fmt(L) + '²+' + fmt(W) + '²)/12' };
+  }
+  if (s === 'cyl') {
+    const D = (v.WD || 0) / 1000, L = (v.WC || 0) / 1000;
+    const m = PI * rho * L * D * D / 4;
+    const J = m * (D * D / 16 + L * L / 12);   /* 圆柱横放，绕竖直轴 */
+    return { shape: s, name: '圆柱体（横放）', rho, m, J,
+      mForm: 'mw = π·ρw·WC·WD² / 4', mSub: 'π×' + fmt(rho) + '×' + fmt(L) + '×' + fmt(D) + '²/4',
+      jForm: 'JW1 = m·(WD²/16 + WC²/12)', jSub: fmt(m) + '×(' + fmt(D) + '²/16+' + fmt(L) + '²/12)' };
+  }
+  const D = (v.DW || 0) / 1000, H = (v.LW || 0) / 1000;
+  const m = PI * rho * H * D * D / 4;
+  const J = PI * rho * H * Math.pow(D, 4) / 32;
+  return { shape: 'disc', name: '圆盘', rho, m, J,
+    mForm: 'mw = π·ρw·LW·DW² / 4', mSub: 'π×' + fmt(rho) + '×' + fmt(H) + '×' + fmt(D) + '²/4',
+    jForm: 'JW1 = π·ρw·LW·DW⁴ / 32', jSub: 'π×' + fmt(rho) + '×' + fmt(H) + '×' + fmt(D) + '⁴/32' };
+}
+
+function computeIndexTable(v){
+  const Jm = v.Jm * 1e-4;
+  const t0 = v.t * v.kA;
+
+  const betaG = (v.theta * PI / 180) / (t0 * (v.t - t0));
+  const N = betaG * t0 * 60 / (2 * PI);
+  const betaM = v.i * betaG;
+  const NM = N * v.i;
+
+  /* 工作台（分度盘）质量与惯量：按所选形状（圆盘 / 长方形 / 圆柱体）自动计算 */
+  const shape = v.shape || 'disc';
+  const geo = tableGeo(v);
+  const MT = geo.m;
+  const JT = geo.J;
+
+  /* 工作物（工件）：同样按所选形状 + 密度 ρw 计算质量与自转惯量 */
+  const wgeo = workGeo(v);
+  const mwOne = wgeo.m;
+  const JW1 = wgeo.J;
+  const nEff = v.n > 0 ? v.n : 0;
+  const lM = (v.l || 0) / 1000;                                  /* 界面以 mm 输入，公式内换算为 m */
+  const JW = nEff * (JW1 + mwOne * Math.pow(lM, 2));
+  const mwTotal = nEff * mwOne;
+
+  const JL = JT + JW;
+  const Jload = JL / (v.i * v.i);
+  const TS = (Jload + Jm) * betaM / v.etaG;
+  const TL = 0;
+  const TM = (TS + TL) * v.S;
+  const ratio = Jload / Jm;
+  const pReq = TM * NM / 9550;
+  const rec = recommendMotors({ TM, TL: 0, NM, Jload, brake: v.Jbrake === 'b' });
+
+  const detail = [
+    { name: '加速时间', sym: 't0', formula: 't0 = t·A', value: fmt(t0), unit: 's', sub: fmt(v.t) + '×' + fmt(v.kA) },
+    { name: '输出轴角加速度', sym: 'βG', formula: 'βG = (θ·π/180) / [t0·(t−t0)]', value: fmt(betaG), unit: 'rad/s²',
+      sub: '(' + fmt(v.theta) + '×π/180)/(' + fmt(t0) + '×' + fmt(v.t - t0) + ')' },
+    { name: '输出轴最高转速', sym: 'N', formula: 'N = βG·t0·60 / 2π', value: fmt(N), unit: 'rpm' },
+    { name: '电机轴角加速度', sym: 'βm', formula: 'βm = i·βG', value: fmt(betaM), unit: 'rad/s²' },
+    { name: '电机转速', sym: 'NM', formula: 'NM = N·i', value: fmt(NM), unit: 'rpm' },
+    { name: '工作台（分度盘）质量', sym: 'MT', formula: geo.mForm,
+      value: fmt(MT), unit: 'kg', sub: geo.mSub },
+    { name: '分度盘惯量', sym: 'JT', formula: geo.jForm,
+      value: fmt(JT), unit: 'kg·m²', sub: geo.jSub },
+    { name: '工作物单件质量', sym: 'mw', formula: wgeo.mForm,
+      value: fmt(mwOne), unit: 'kg', sub: wgeo.mSub },
+    { name: '工作物自转惯量', sym: 'JW1', formula: wgeo.jForm, value: fmt(JW1), unit: 'kg·m²',
+      sub: wgeo.jSub },
+    { name: '工作物总质量', sym: 'm总', formula: 'm总 = n·mw', value: fmt(mwTotal), unit: 'kg',
+      sub: fmt(v.n) + '×' + fmt(mwOne) },
+    { name: '工作物总惯量', sym: 'JW', formula: 'JW = n·(JW1 + mw·l²)', value: fmt(JW), unit: 'kg·m²',
+      sub: fmt(v.n) + '×(' + fmt(JW1) + '+' + fmt(mwOne) + '×' + fmt(lM) + '²)' },
+    { name: '全负载惯量', sym: 'JL', formula: 'JL = JT + JW', value: fmt(JL), unit: 'kg·m²',
+      sub: fmt(JT) + ' + ' + fmt(JW) },
+    { name: '折算到电机轴惯量', sym: 'JLM', formula: 'JLM = JL / i²', value: fmt(Jload), unit: 'kg·m²' },
+    { name: '电机轴加速转矩', sym: 'TS', formula: 'TS = (JLM + JM)·βm / ηG', value: fmt(TS), unit: 'N·m' },
+    { name: '必须转矩', sym: 'TM', formula: 'TM = (TS + TL)·S（摩擦负载忽略）', value: fmt(TM), unit: 'N·m',
+      sub: '(' + fmt(TS) + '+0)×' + fmt(v.S) }
+  ];
+
+  const metrics = [
+    { k: '电机转速', sym: 'NM', v: fmt(NM), u: 'rpm' },
+    { k: '必须转矩', sym: 'TM', v: fmt(TM), u: 'N·m', tone: 'hl' },
+    { k: '加速转矩', sym: 'TS', v: fmt(TS), u: 'N·m' },
+    { k: '总负载惯量', sym: 'JL', v: fmt(JL), u: 'kg·m²' },
+    { k: '惯量比', sym: 'JLM/JM', v: fmt(ratio), u: '—', tone: inertiaState(ratio) === 'ok' ? '' : (inertiaState(ratio) === 'warn' ? 'warn' : 'bad') },
+    { k: '输出轴转速', sym: 'N', v: fmt(N), u: 'rpm' },
+    { k: '工作台质量', sym: 'MT', v: fmt(MT), u: 'kg' },
+    { k: '工作物总质量', sym: 'm总', v: fmt(mwTotal), u: 'kg' }
+  ];
+
+  const it = inertiaText(ratio);
+  const checks = [
+    { state: it.state, title: it.text,
+      note: '折算惯量比 = ' + fmt(Jload) + ' / ' + fmt(Jm) + '（分度盘惯量占比 ' + fmt(pct(JT / (JL || 1))) + '%）' },
+    { state: rec.best ? 'ok' : 'bad',
+      title: rec.best ? '推荐电机：' + rec.best.m.p + 'W（额定 ' + fmt(rec.best.Tr) + ' N·m）' : '无直接匹配，可增大减速比 i',
+      note: '峰值需求 ' + fmt(TM) + ' N·m（惯量比上限 ' + fmt(v.ratioMax > 0 ? v.ratioMax : 15) + ' 倍）' },
+    { state: 'ok', title: '所需功率 ≈ ' + fmt(pReq) + ' kW',
+      note: '工作台 ' + fmt(MT) + ' kg（' + geo.name + '：' + geo.mForm + '）＋ 工作物 ' + fmt(mwTotal) + ' kg（' + wgeo.name + '：' + wgeo.mForm + '）' }
+  ];
+  if (v.n <= 0) {
+    checks.push({ state: 'warn', title: '工作物数量为 0，工作物惯量未计入',
+      note: '工作物单件 ' + fmt(mwOne) + ' kg（' + wgeo.name + '），把“工作物数量 n”改为实际件数后才计入 JL' });
+  } else if (mwOne <= 0) {
+    checks.push({ state: 'warn', title: '工作物尺寸为 0，工件质量与惯量均为 0',
+      note: '请在“工作物形式”下补齐 ' + (wgeo.shape === 'disc' ? '工作物直径 DW / 厚度 LW' : (wgeo.shape === 'cyl' ? '圆柱直径 WD / 长度 WC' : '长 WL / 宽 WW / 厚 WH')) + '，或把工作物数量置 0' });
+  }
+
+  return { NM, TL: 0, TS, TM, Jsum: JL, Jload, Jm, ratio, metrics, detail, checks,
+           chart: { t0, t: v.t, vmax: NM, vunit: 'rpm', label: '电机转速（梯形加减速）' }, rec, pReq };
+}
+
+/* ---------- 模块 6：直线电机 ---------- */
+function computeLinear(v){
+  const m = v.ML + v.Mp;
+  const FL = 0.01 * m * 9.8 + 1;
+  const TaR = (v.TaF - FL) !== 0 ? (m * v.Vm * 1.3) / (v.Fm - FL) : 0;
+  const Fa = v.Vm * m / TaR + FL;
+  const Fd = v.Vm * m / TaR - FL;
+  const Frms = Math.sqrt((Fa * Fa * TaR + FL * FL * v.Tb + Fd * Fd * v.Tc) / v.Ttot);
+  const Fs = Frms * v.S;
+
+  const detail = [
+    { name: '运动时实际推力（含摩擦与余量）', sym: 'FL', formula: 'FL = 0.01·(ML+Mp)·9.8 + 1', value: fmt(FL), unit: 'N',
+      sub: '0.01×' + fmt(m) + '×9.8+1' },
+    { name: '按峰值推力反算加速时间', sym: 'Ta', formula: 'Ta = (ML+Mp)·Vm·1.3 / (Fm − FL)', value: fmt(TaR), unit: 's',
+      sub: '(' + fmt(m) + '×' + fmt(v.Vm) + '×1.3)/(' + fmt(v.Fm) + '−' + fmt(FL) + ')' },
+    { name: '加速推力', sym: 'Fa', formula: 'Fa = (ML+Mp)·Vm / Ta + FL', value: fmt(Fa), unit: 'N' },
+    { name: '减速推力', sym: 'Fd', formula: 'Fd = (ML+Mp)·Vm / Ta − FL', value: fmt(Fd), unit: 'N' },
+    { name: '周期均方根推力', sym: 'Frms', formula: 'Frms = √[(Fa²·Ta + FL²·Tb + Fd²·Tc)/T]', value: fmt(Frms), unit: 'N' },
+    { name: '连续推力需求（含安全系数）', sym: 'Fs', formula: 'Fs = Frms·S', value: fmt(Fs), unit: 'N',
+      sub: fmt(Frms) + '×' + fmt(v.S) },
+    { name: '峰值推力需求', sym: 'Fp', formula: 'Fp = Fa', value: fmt(Fa), unit: 'N' }
+  ];
+
+  const metrics = [
+    { k: '连续推力需求', sym: 'Fs', v: fmt(Fs), u: 'N', tone: 'hl' },
+    { k: '峰值推力需求', sym: 'Fa', v: fmt(Fa), u: 'N' },
+    { k: '运动推力', sym: 'FL', v: fmt(FL), u: 'N' },
+    { k: '反算加速时间', sym: 'Ta', v: fmt(TaR), u: 's' },
+    { k: '均方根推力', sym: 'Frms', v: fmt(Frms), u: 'N' },
+    { k: '动子+负载质量', sym: 'M', v: fmt(m), u: 'kg' }
+  ];
+
+  const c1 = Fs <= v.Fcont ? 'ok' : 'bad';
+  const c2 = Fa <= v.Fpeak ? 'ok' : 'bad';
+  const c3 = TaR <= v.Tacc ? 'ok' : 'warn';
+  const checks = [
+    { state: c1, title: '连续推力 ' + fmt(Fs) + ' N ' + (c1 === 'ok' ? '≤' : '>') + ' 预选电机连续推力 ' + fmt(v.Fcont) + ' N',
+      note: c1 === 'ok' ? '连续工况满足' : '连续推力不足，需选更大规格' },
+    { state: c2, title: '峰值推力 ' + fmt(Fa) + ' N ' + (c2 === 'ok' ? '≤' : '>') + ' 预选电机峰值推力 ' + fmt(v.Fpeak) + ' N',
+      note: c2 === 'ok' ? '加速段推力满足' : '峰值推力不足' },
+    { state: c3, title: '反算加速时间 ' + fmt(TaR) + ' s（设定 ' + fmt(v.Tacc) + ' s）',
+      note: c3 === 'ok' ? '可在设定加速时间内达到目标速度' : '反算时间超过设定值，实际达不到目标加速度' }
+  ];
+
+  return { NM: 0, TL: FL, TS: 0, TM: Fa, Jsum: 0, Jload: 0, Jm: 0, ratio: 0,
+           metrics, detail, checks, chart: null, rec: null, pReq: 0,
+           linear: { Frms, Fs, Fa, FL, Ta: TaR } };
+}
+
+/* ---------- 模块 7：惯量转矩换算 ---------- */
+function computeTorqueFromInertia(v){
+  const t0 = v.t * v.kA;
+  const beta = (v.theta * PI / 180) / (t0 * (v.t - t0));
+  const Nmax = beta * t0 * 60 / (2 * PI);
+  const betaM = v.i * beta;
+  const NM = Nmax * v.i;
+  const T = v.J * betaM;
+  const Ts = 2 * T;
+  const Jm = v.Jm * 1e-4;
+  const ratio = Jm > 0 ? v.J / Jm : NaN;
+
+  const detail = [
+    { name: '加速时间', sym: 't0', formula: 't0 = t·A', value: fmt(t0), unit: 's', sub: fmt(v.t) + '×' + fmt(v.kA) },
+    { name: '输出轴角加速度', sym: 'β', formula: 'β = (θ·π/180)/[t0·(t−t0)]', value: fmt(beta), unit: 'rad/s²',
+      sub: '(' + fmt(v.theta) + '×π/180)/(' + fmt(t0) + '×' + fmt(v.t - t0) + ')' },
+    { name: '输出轴最高转速', sym: 'Nmax', formula: 'Nmax = β·t0·60/2π', value: fmt(Nmax), unit: 'rpm' },
+    { name: '电机轴角加速度', sym: 'βM', formula: 'βM = i·β', value: fmt(betaM), unit: 'rad/s²' },
+    { name: '电机转速', sym: 'NM', formula: 'NM = Nmax·i', value: fmt(NM), unit: 'rpm' },
+    { name: '加减速转矩', sym: 'T', formula: 'T = J·βM', value: fmt(T), unit: 'N·m', sub: fmt(v.J) + '×' + fmt(betaM) },
+    { name: '折算启动转矩', sym: 'Ts', formula: 'Ts = 2·T', value: fmt(Ts), unit: 'N·m', sub: '2×' + fmt(T) }
+  ];
+
+  const metrics = [
+    { k: '电机转速', sym: 'NM', v: fmt(NM), u: 'rpm' },
+    { k: '输出轴转矩', sym: 'T', v: fmt(T), u: 'N·m', tone: 'hl' },
+    { k: '启动转矩', sym: 'Ts', v: fmt(Ts), u: 'N·m' },
+    { k: '角加速度', sym: 'βM', v: fmt(betaM), u: 'rad/s²' },
+    { k: '负载惯量', sym: 'J', v: fmt(v.J), u: 'kg·m²' },
+    { k: '惯量比', sym: 'J/JM', v: Jm > 0 ? fmt(ratio) : '—', u: '—', tone: Jm > 0 ? (inertiaState(ratio) === 'ok' ? '' : (inertiaState(ratio) === 'warn' ? 'warn' : 'bad')) : '' }
+  ];
+
+  const checks = [];
+  if (Jm > 0) {
+    const it = inertiaText(ratio);
+    checks.push({ state: it.state, title: it.text, note: 'J = ' + fmt(v.J) + ' kg·m²，JM = ' + fmt(Jm) + ' kg·m²' });
+  } else {
+    checks.push({ state: 'warn', title: '未填写预选电机惯量，未做惯量比校核', note: '可在右侧电机库选取电机后回填 JM' });
+  }
+  if (v.Tm > 0) {
+    checks.push({ state: Ts <= v.Tm ? 'ok' : 'bad',
+      title: '启动转矩 ' + fmt(Ts) + ' N·m ' + (Ts <= v.Tm ? '≤' : '>') + ' 电机额定转矩 ' + fmt(v.Tm) + ' N·m',
+      note: Ts <= v.Tm ? '转矩满足（建议按 2.5 倍峰值再校核）' : '转矩不足，需加大电机或减速比' });
+  } else {
+    checks.push({ state: 'warn', title: '未填写电机额定转矩，未做转矩校核', note: '在电机库中选取电机后回填' });
+  }
+
+  return { NM, TL: T, TS: Ts, TM: Ts, Jsum: v.J, Jload: v.J, Jm, ratio, metrics, detail, checks,
+           chart: { t0, t: v.t, vmax: NM, vunit: 'rpm', label: '电机转速' }, rec: null, pReq: Ts * NM / 9550 };
+}
+/* ---------- 模块 8：选型计算（减速比·扭矩·功率，按手册“选择计算示例”口径） ---------- */
+const LOAD_K = {
+  uniform: { name: '均一负荷', k: { s05: 0.80, s2: 0.90, s8: 1.00, s24: 1.25 } },
+  mid:     { name: '中冲击',   k: { s05: 0.90, s2: 1.00, s8: 1.25, s24: 1.50 } },
+  shock:   { name: '冲击',     k: { s05: 1.00, s2: 1.25, s8: 1.50, s24: 1.75 } }
+};
+const HOURS_TXT = { s05: '0.5 hr', s2: '2 hr', s8: '8–10 hr', s24: '10–24 hr' };
+const STD_RATIO = [3, 5, 7, 10, 12.5, 15, 20, 25, 30, 40, 50, 60, 80, 100, 120, 150];
+
+function computeCalcSel(v){
+  const D = v.D > 0 ? v.D : NaN;
+  const N1 = isFinite(D) ? v.V / (PI * D) : NaN;               /* N1 = V/(D·π) 输送滚筒转速 */
+  const zr = (v.Z2 > 0 && v.Z1 > 0) ? v.Z2 / v.Z1 : 1;
+  const N2 = N1 * zr;                                          /* N2 = N1·(Z2/Z1) 输出（从动）轴转速 */
+  const iNeed = (N2 > 0) ? v.n / N2 : NaN;                     /* i = n/N2 所需减速比 */
+  const iStd = isFinite(iNeed) ? (STD_RATIO.find(r => r >= iNeed - 1e-9) || Math.ceil(iNeed)) : NaN;
+
+  /* T1 =（μ·W·D/2）/ η1；直接牵引工况不计摩擦项（μ 视为 1） */
+  const T1 = (v.mode === 'hold' ? v.W : v.mu * v.W) * D / 2 / (v.eta1 > 0 ? v.eta1 : 1);
+  const T2 = T1 * (v.Z1 / (v.Z2 > 0 ? v.Z2 : 1)) / (v.eta2 > 0 ? v.eta2 : 1);   /* 折算到电机轴 */
+  const lc = LOAD_K[v.loadClass] || LOAD_K.uniform;
+  const K = lc.k[v.hours] !== undefined ? lc.k[v.hours] : 1;
+  const T3 = T2 * K;                                           /* 按运转条件补正后的电机扭矩（kgf·m） */
+  const Tn = T3 * 9.8;                                         /* 换算为 N·m */
+  const P = T3 * 9.8 * N2 / 9550;                              /* P = T3·9.8·N2 / 9550 (kW) */
+
+  const detail = [
+    { name: '输送滚筒（负载轴）转速', sym: 'N1', formula: 'N1 = V / (D·π)', value: fmt(N1), unit: 'rpm',
+      sub: fmt(v.V) + ' / (' + fmt(D) + '×π)' },
+    { name: '输出（从动）轴转速', sym: 'N2', formula: 'N2 = N1 · (Z2 / Z1)', value: fmt(N2), unit: 'rpm',
+      sub: fmt(N1) + ' × (' + fmt(v.Z2) + '/' + fmt(v.Z1) + ')' },
+    { name: '所需减速比', sym: 'i', formula: 'i = n / N2', value: fmt(iNeed), unit: '—',
+      sub: fmt(v.n) + ' / ' + fmt(N2) },
+    { name: '输送滚筒扭矩', sym: 'T1', formula: 'T1 =（μ·W·D/2）/ η1', value: fmt(T1), unit: 'kgf·m',
+      sub: '(' + (v.mode === 'hold' ? '' : fmt(v.mu) + '×') + fmt(v.W) + '×' + fmt(D) + '/2)/' + fmt(v.eta1) },
+    { name: '折算到电机轴的扭矩', sym: 'T2', formula: 'T2 = T1·(Z1/Z2) / η2', value: fmt(T2), unit: 'kgf·m',
+      sub: fmt(T1) + '×(' + fmt(v.Z1) + '/' + fmt(v.Z2) + ')/' + fmt(v.eta2) },
+    { name: '运转系数', sym: 'K', formula: 'K = f（负荷等级，每日使用时间）', value: fmt(K), unit: '—',
+      sub: lc.name + ' · ' + (HOURS_TXT[v.hours] || '') },
+    { name: '补正后电机扭矩', sym: 'T3', formula: 'T3 = T2 · K', value: fmt(T3), unit: 'kgf·m',
+      sub: fmt(T2) + ' × ' + fmt(K) },
+    { name: '补正后电机扭矩', sym: 'T3', formula: 'T3(N·m) = T3(kgf·m) × 9.8', value: fmt(Tn), unit: 'N·m',
+      sub: fmt(T3) + ' × 9.8' },
+    { name: '减速电机输出功率', sym: 'P', formula: 'P = T3·9.8·N2 / 9550', value: fmt(P), unit: 'kW',
+      sub: fmt(T3) + '×9.8×' + fmt(N2) + '/9550' }
+  ];
+
+  const metrics = [
+    { k: '负载轴转速', sym: 'N1', v: fmt(N1), u: 'rpm' },
+    { k: '输出轴转速', sym: 'N2', v: fmt(N2), u: 'rpm' },
+    { k: '所需减速比', sym: 'i', v: isFinite(iNeed) ? fmt(iNeed) + ' : 1' : '—', u: '—', tone: 'hl' },
+    { k: '输送滚筒扭矩', sym: 'T1', v: fmt(T1), u: 'kgf·m' },
+    { k: '电机轴扭矩', sym: 'T2', v: fmt(T2), u: 'kgf·m' },
+    { k: '补正后扭矩', sym: 'T3', v: fmt(Tn), u: 'N·m', tone: 'hl' },
+    { k: '输出功率', sym: 'P', v: fmt(P), u: 'kW', tone: 'hl' },
+    { k: '运转系数', sym: 'K', v: fmt(K), u: '—' }
+  ];
+
+  /* 按功率 + 转矩预选 MS1 机型：额定功率 ≥ P，且额定转矩 ≥ 电机侧需求 T3 / i */
+  const TmotorReq = (isFinite(iNeed) && iNeed > 0) ? Tn / iNeed : Tn;
+  const cand = MS1_CATALOG.filter(m => m.p >= P * 0.999);
+  const pick = cand.find(m => 9550 * m.p / m.n >= TmotorReq) || null;
+
+  const checks = [
+    { state: isFinite(iNeed) ? 'ok' : 'bad',
+      title: isFinite(iNeed) ? '所需减速比 i ≈ ' + fmt(iNeed) + ' : 1（电机 ' + fmt(v.n) + ' rpm ÷ 输出 ' + fmt(N2) + ' rpm）'
+                            : '参数不足，无法算减速比',
+      note: isFinite(iStd) && iStd ? '建议取标准速比 ' + fmt(iStd) + ' : 1（就近向上）；实际输出转速随速比变化，需按所选速比复核 N2 与 P' : '' },
+    { state: pick ? 'ok' : 'bad',
+      title: pick ? '按 P = ' + fmt(P) + ' kW 与电机侧扭矩 ' + fmt(TmotorReq) + ' N·m 预选：' + pick.m +
+        '（' + ms1PowerTxt(pick) + '，额定 ' + fmt(9550 * pick.p / pick.n) + ' N·m / ' + pick.n + ' rpm）'
+                  : 'MS1 机型库中没有同时满足 P = ' + fmt(P) + ' kW 与电机侧扭矩 ' + fmt(TmotorReq) + ' N·m 的规格',
+      note: pick ? '校核：' + fmt(TmotorReq) + ' N·m ≤ 额定 ' + fmt(9550 * pick.p / pick.n) + ' N·m，功率 ' + fmt(P) + ' kW ≤ ' + ms1PowerTxt(pick) +
+        '；按电机 ' + pick.n + ' rpm 与输出 ' + fmt(N2) + ' rpm，减速比取 ' + fmt(isFinite(N2) && N2 > 0 ? pick.n / N2 : iNeed) + ' : 1'
+        : '可提高速比 i（降低电机侧扭矩）、降低 W / V / μ，或改用更大规格' },
+    { state: 'warn',
+      title: '选型要点：功率 P 与减速比 i 需同时满足',
+      note: '手册口径：P 由输出扭矩 T3 与输出转速 N2 得出；补正后扭矩 T3 属减速机输出侧，折算到电机轴要除以 i（本软件已按 T3/i 与机型额定转矩比较）。选减速电机时按 i 与 P 查型号表，并复核输出转速与允许径向负载。' }
+  ];
+
+  /* 表格：功率最近的 3 个候选 + 首选（若不在其中） */
+  const shown = cand.slice(0, 3);
+  if (pick && shown.indexOf(pick) < 0) shown.push(pick);
+  const cardRows = shown.map(m => {
+    const Tr = 9550 * m.p / m.n;
+    const okT = Tr >= TmotorReq;
+    return '<tr class="' + (m === pick ? 'motor-row best' : (okT ? 'motor-row ok' : '')) + '">' +
+      '<td class="mono" style="font-size:11px">' + m.m + '</td>' +
+      '<td class="mono">' + ms1PowerTxt(m) + '</td>' +
+      '<td class="num">' + m.n + '</td><td class="num">' + fmt(Tr) + '</td>' +
+      '<td class="num">' + fmt(TmotorReq) + '</td>' +
+      '<td class="num">' + (isFinite(N2) && N2 > 0 ? fmt(m.n / N2) : '—') + '</td>' +
+      '<td>' + (m === pick ? '<span class="tag best">首选</span>' : (okT ? '<span class="tag ok">可用</span>' : '<span class="tag no">转矩不足</span>')) + '</td></tr>';
+  }).join('');
+
+  const extraHTML = cardRows ? '<p class="rec-hint"><b>按 P=' + fmt(P) + ' kW、i≈' + fmt(iNeed) + ' : 1 匹配汇川 MS1 机型</b>：' +
+    '功率取 ≥ P 的最小规格；转矩按<b>电机侧需求 T3/i = ' + fmt(TmotorReq) + ' N·m</b> 校核（不是直接用输出侧 T3=' + fmt(Tn) +
+    ' N·m 比额定，否则会误判为“功率 0.7 kW 却要 42 kW 电机”）。表中列出功率最接近的机型与首选。</p>' +
+    '<div class="table-wrap"><table><thead><tr><th>MS1 型号</th><th>功率</th><th style="text-align:right">额定转速 rpm</th>' +
+    '<th style="text-align:right">额定转矩 N·m</th><th style="text-align:right">需求 T3/i N·m</th>' +
+    '<th style="text-align:right">所需速比 i</th><th>判定</th></tr></thead><tbody>' +
+    cardRows + '</tbody></table></div>' : '';
+
+  const selRows = shown.map(m => {
+    const Tr = 9550 * m.p / m.n;
+    return { m, Tr, okT: Tr >= TmotorReq, best: m === pick,
+             iP: isFinite(N2) && N2 > 0 ? m.n / N2 : NaN };
+  });
+
+  return { NM: v.n, TL: Tn, TS: 0, TM: Tn, Jsum: NaN, Jload: NaN, Jm: NaN, ratio: NaN,
+           metrics, detail, checks, chart: null, rec: null, pReq: P, extraHTML,
+           selRows, selReq: TmotorReq };
+}
+/* ENGINE-END */
+/* ============ 模块定义 ============ */
+const MODULES = [
+  {
+    id: 'screwH', idx: '01', name: '丝杠水平运动', tag: 'SCREW · H',
+    desc: '滚珠丝杠水平驱动：负载转矩 + 启动转矩按安全系数合成必须转矩，并校核惯量匹配',
+    compute: computeScrew, motor: true,
+    fields: [
+      { id: 'Vl', label: '运行速度', sym: 'Vl', unit: 'm/min', def: 16, step: 0.1, g: 0 },
+      { id: 'M', label: '滑动部分质量', sym: 'M', unit: 'kg', def: 4, step: 0.1, g: 0 },
+      { id: 'LB', label: '丝杠长度', sym: 'LB', unit: 'mm', def: 800, step: 10, g: 0 },
+      { id: 'DB', label: '丝杠直径', sym: 'DB', unit: 'mm', def: 10, step: 1, g: 0 },
+      { id: 'PB', label: '丝杠导程', sym: 'PB', unit: 'mm', def: 10, step: 1, g: 0, hint: '电机每转一圈的直线位移' },
+      { id: 'MC', label: '联轴器质量', sym: 'MC', unit: 'kg', def: 0.135, step: 0.01, g: 0 },
+      { id: 'DC', label: '联轴器直径', sym: 'DC', unit: 'mm', def: 25, step: 1, g: 0 },
+      { id: 'mu', label: '摩擦系数', sym: 'μ', unit: '—', def: 0.3, step: 0.01, g: 1 },
+      { id: 'Ldist', label: '移动距离', sym: 'L', unit: 'm', def: 0.6, step: 0.01, g: 1 },
+      { id: 'eta', label: '机械效率', sym: 'η', unit: '—', def: 0.9, step: 0.01, g: 1 },
+      { id: 't', label: '定位时间', sym: 't', unit: 's', def: 0.5, step: 0.01, g: 1 },
+      { id: 'kA', label: '加减速时间比', sym: 'A', unit: '—', def: 0.25, step: 0.05, g: 1 },
+      { id: 'FA', label: '外力', sym: 'FA', unit: 'N', def: 0, step: 1, g: 1 },
+      { id: 'angle', label: '与水平轴夹角', sym: 'α', unit: '°', def: 0, step: 1, g: 1 },
+      { id: 'S', label: '安全系数', sym: 'S', unit: '—', def: 2, step: 0.1, g: 2 },
+      { id: 'Nrated', label: '电机额定转速', sym: 'NR', unit: 'rpm', def: 3000, step: 100, g: 2, motorN: true },
+      { id: 'ratioMax', label: '惯量比允许上限', sym: '(J/JM)m', unit: '倍', def: 15, step: 1, g: 2, hint: '伺服 15；步进电机 5' },
+      { id: 'overTarget', label: '过载允许倍数', sym: 'T/Tm', unit: '倍', def: 2, step: 0.1, g: 2, hint: '峰值÷额定；硬上限 2.5' },
+      { id: 'Jm', label: '电机转子惯量', sym: 'JM', unit: 'kg·cm²', def: 0.048, step: 0.001, g: 2, motorJ: true },
+      { id: 'i', label: '减速比', sym: 'i', unit: '—', def: 1, step: 1, g: 2, hint: '默认 1 = 直连，与原表一致' }
+    ]
+  },
+  {
+    id: 'screwV', idx: '02', name: '丝杠垂直运动', tag: 'SCREW · V',
+    desc: '滚珠丝杠垂直驱动：重力分量计入轴向负载，摩擦项按 sinα + μ·cosα 计算',
+    compute: computeScrew, motor: true, defAngle: 90,
+    fields: [
+      { id: 'Vl', label: '运行速度', sym: 'Vl', unit: 'm/min', def: 2, step: 0.1, g: 0 },
+      { id: 'M', label: '滑动部分质量', sym: 'M', unit: 'kg', def: 1500, step: 10, g: 0 },
+      { id: 'LB', label: '丝杠长度', sym: 'LB', unit: 'mm', def: 1000, step: 10, g: 0 },
+      { id: 'DB', label: '丝杠直径', sym: 'DB', unit: 'mm', def: 32, step: 1, g: 0 },
+      { id: 'PB', label: '丝杠导程', sym: 'PB', unit: 'mm', def: 10, step: 1, g: 0 },
+      { id: 'MC', label: '联轴器质量', sym: 'MC', unit: 'kg', def: 1, step: 0.01, g: 0 },
+      { id: 'DC', label: '联轴器直径', sym: 'DC', unit: 'mm', def: 80, step: 1, g: 0 },
+      { id: 'mu', label: '摩擦系数', sym: 'μ', unit: '—', def: 0.1, step: 0.01, g: 1 },
+      { id: 'Ldist', label: '移动距离', sym: 'L', unit: 'm', def: 0.1, step: 0.01, g: 1 },
+      { id: 'eta', label: '机械效率', sym: 'η', unit: '—', def: 0.9, step: 0.01, g: 1 },
+      { id: 't', label: '定位时间', sym: 't', unit: 's', def: 3, step: 0.1, g: 1 },
+      { id: 'kA', label: '加减速时间比', sym: 'A', unit: '—', def: 0.1, step: 0.05, g: 1 },
+      { id: 'FA', label: '外力', sym: 'FA', unit: 'N', def: 0, step: 1, g: 1 },
+      { id: 'angle', label: '与水平轴夹角', sym: 'α', unit: '°', def: 90, step: 1, g: 1, hint: '垂直工况取 90°' },
+      { id: 'S', label: '安全系数', sym: 'S', unit: '—', def: 2.5, step: 0.1, g: 2 },
+      { id: 'Nrated', label: '电机额定转速', sym: 'NR', unit: 'rpm', def: 3000, step: 100, g: 2, motorN: true },
+      { id: 'ratioMax', label: '惯量比允许上限', sym: '(J/JM)m', unit: '倍', def: 15, step: 1, g: 2, hint: '伺服 15；步进电机 5' },
+      { id: 'overTarget', label: '过载允许倍数', sym: 'T/Tm', unit: '倍', def: 2, step: 0.1, g: 2, hint: '峰值÷额定；硬上限 2.5' },
+      { id: 'Jm', label: '电机转子惯量', sym: 'JM', unit: 'kg·cm²', def: 2.03, step: 0.01, g: 2, motorJ: true },
+      { id: 'i', label: '减速比', sym: 'i', unit: '—', def: 1, step: 1, g: 2 }
+    ]
+  },
+  {
+    id: 'beltInt', idx: '03', name: '皮带轮间歇运动', tag: 'BELT · INDEX',
+    desc: '皮带/同步带间歇定位：由定位时间与移动距离反算角加速度与峰值转速，含减速机效率',
+    compute: computeBeltIndex, motor: true,
+    fields: [
+      { id: 'mL', label: '皮带与工作物总质量', sym: 'mL', unit: 'kg', def: 30, step: 1, g: 0 },
+      { id: 'D', label: '滚筒直径', sym: 'D', unit: 'mm', def: 55, step: 1, g: 0 },
+      { id: 'm2', label: '滚筒质量', sym: 'm2', unit: 'kg', def: 1, step: 0.1, g: 0 },
+      { id: 'mu', label: '滑动面摩擦系数', sym: 'μ', unit: '—', def: 0.3, step: 0.01, g: 1 },
+      { id: 'eta', label: '皮带与滚筒效率', sym: 'η', unit: '—', def: 0.9, step: 0.01, g: 1 },
+      { id: 'etaG', label: '减速机效率', sym: 'ηG', unit: '—', def: 0.7, step: 0.01, g: 1 },
+      { id: 'i', label: '减速比', sym: 'i', unit: '—', def: 1, step: 1, g: 1 },
+      { id: 't', label: '每次定位时间', sym: 't', unit: 's', def: 0.07, step: 0.01, g: 1 },
+      { id: 'L', label: '每次运动距离', sym: 'L', unit: 'm', def: 0.09, step: 0.01, g: 1 },
+      { id: 'kA', label: '加减速时间比', sym: 'A', unit: '—', def: 0.5, step: 0.05, g: 1 },
+      { id: 'FA', label: '外力', sym: 'FA', unit: 'N', def: 0, step: 1, g: 1 },
+      { id: 'angle', label: '与水平轴夹角', sym: 'α', unit: '°', def: 0, step: 1, g: 1 },
+      { id: 'S', label: '安全系数', sym: 'S', unit: '—', def: 2, step: 0.1, g: 2 },
+      { id: 'Nrated', label: '电机额定转速', sym: 'NR', unit: 'rpm', def: 3000, step: 100, g: 2, motorN: true },
+      { id: 'ratioMax', label: '惯量比允许上限', sym: '(J/JM)m', unit: '倍', def: 15, step: 1, g: 2, hint: '伺服 15；步进电机 5' },
+      { id: 'overTarget', label: '过载允许倍数', sym: 'T/Tm', unit: '倍', def: 2, step: 0.1, g: 2, hint: '峰值÷额定；硬上限 2.5' },
+      { id: 'Jm', label: '电机转子惯量', sym: 'JM', unit: 'kg·cm²', def: 2.7, step: 0.01, g: 2, motorJ: true }
+    ]
+  },
+  {
+    id: 'beltCont', idx: '04', name: '皮带轮连续运动', tag: 'BELT · CONT',
+    desc: '皮带连续输送：只校核连续负载转矩与惯量匹配，启动转矩按原表忽略',
+    compute: computeBeltCont, motor: true,
+    fields: [
+      { id: 'V', label: '皮带速度', sym: 'V', unit: 'm/min', def: 7.6, step: 0.1, g: 0 },
+      { id: 'mL', label: '皮带与工作物总质量', sym: 'mL', unit: 'kg', def: 30, step: 1, g: 0 },
+      { id: 'D', label: '滚筒直径', sym: 'D', unit: 'mm', def: 55, step: 1, g: 0 },
+      { id: 'm2', label: '滚筒质量', sym: 'm2', unit: 'kg', def: 12, step: 0.1, g: 0 },
+      { id: 'mu', label: '滑动面摩擦系数', sym: 'μ', unit: '—', def: 0.3, step: 0.01, g: 1 },
+      { id: 'eta', label: '皮带与滚筒效率', sym: 'η', unit: '—', def: 0.3, step: 0.01, g: 1, hint: '原表取值 0.3，可按实际修正' },
+      { id: 'etaG', label: '减速机效率', sym: 'ηG', unit: '—', def: 0.6, step: 0.01, g: 1 },
+      { id: 'i', label: '减速比', sym: 'i', unit: '—', def: 60, step: 1, g: 1 },
+      { id: 'FA', label: '外力', sym: 'FA', unit: 'N', def: 0, step: 1, g: 1 },
+      { id: 'angle', label: '与水平轴夹角', sym: 'α', unit: '°', def: 0, step: 1, g: 1 },
+      { id: 'S', label: '安全系数', sym: 'S', unit: '—', def: 2, step: 0.1, g: 2 },
+      { id: 'Nrated', label: '电机额定转速', sym: 'NR', unit: 'rpm', def: 3000, step: 100, g: 2, motorN: true },
+      { id: 'ratioMax', label: '惯量比允许上限', sym: '(J/JM)m', unit: '倍', def: 15, step: 1, g: 2, hint: '伺服 15；步进电机 5' },
+      { id: 'overTarget', label: '过载允许倍数', sym: 'T/Tm', unit: '倍', def: 2, step: 0.1, g: 2, hint: '峰值÷额定；硬上限 2.5' },
+      { id: 'Jm', label: '电机转子惯量', sym: 'JM', unit: 'kg·cm²', def: 11, step: 0.01, g: 2, motorJ: true }
+    ]
+  },
+  {
+    id: 'indexT', idx: '05', name: '分度盘机构', tag: 'INDEX TABLE',
+    desc: '分度盘/转台间歇分度：按定位角度与定位时间反算角加速度、最高转速与加速转矩；转盘分圆盘、长方形、圆柱体三种形式',
+    compute: computeIndexTable, motor: true,
+    fields: [
+      { id: 'shape', label: '转盘形式', sym: '形状', unit: '—', def: 'disc', g: 0, type: 'select',
+        opts: [{ v: 'disc', t: '圆盘' }, { v: 'rect', t: '长方形' }, { v: 'cyl', t: '圆柱体' }],
+        hint: '三种形式各自的质量与惯量公式不同，见上方示意图' },
+      { id: 'DT', label: '分度盘直径', sym: 'DT', unit: 'mm', def: 100, step: 10, g: 0, shapeOnly: 'disc' },
+      { id: 'LT', label: '分度盘厚度', sym: 'LT', unit: 'mm', def: 20, step: 1, g: 0, shapeOnly: 'disc', hint: '原表该格为空，此处补默认值' },
+      { id: 'LB', label: '转盘长度', sym: 'LB', unit: 'mm', def: 600, step: 10, g: 0, shapeOnly: 'rect' },
+      { id: 'WB', label: '转盘宽度', sym: 'WB', unit: 'mm', def: 400, step: 10, g: 0, shapeOnly: 'rect' },
+      { id: 'HB', label: '转盘厚度', sym: 'HB', unit: 'mm', def: 30, step: 1, g: 0, shapeOnly: 'rect' },
+      { id: 'DC', label: '圆柱直径', sym: 'DC', unit: 'mm', def: 300, step: 10, g: 0, shapeOnly: 'cyl' },
+      { id: 'HC', label: '圆柱长度', sym: 'HC', unit: 'mm', def: 400, step: 10, g: 0, shapeOnly: 'cyl', hint: '横放，轴线水平、穿过转盘中心' },
+      { id: 'MT', label: '工作台（分度盘）质量', sym: 'MT', unit: 'kg', def: 0, step: 0.01, g: 0, readonly: true, hint: '按所选形状的几何尺寸 × 密度自动计算' },
+      { id: 'wshape', label: '工作物形式', sym: '形状', unit: '—', def: 'disc', g: 0, type: 'select',
+        opts: [{ v: 'disc', t: '圆盘' }, { v: 'rect', t: '长方形' }, { v: 'cyl', t: '圆柱体（横放）' }],
+        tblOnly: ['rect', 'cyl'],
+        hint: '工件形状默认跟随台面形状，可单独切换；台面为圆盘时工件与台面同尺寸，无需另填' },
+      { id: 'DW', label: '工作物直径', sym: 'DW', unit: 'mm', def: 0, step: 1, g: 0, shapeOnly: 'wdisc', tblOnly: ['rect', 'cyl'] },
+      { id: 'LW', label: '工作物厚度', sym: 'LW', unit: 'mm', def: 0, step: 1, g: 0, shapeOnly: 'wdisc', tblOnly: ['rect', 'cyl'] },
+      { id: 'WL', label: '工作物长度', sym: 'WL', unit: 'mm', def: 0, step: 1, g: 0, shapeOnly: 'wrect' },
+      { id: 'WW', label: '工作物宽度', sym: 'WW', unit: 'mm', def: 0, step: 1, g: 0, shapeOnly: 'wrect' },
+      { id: 'WH', label: '工作物厚度', sym: 'WH', unit: 'mm', def: 0, step: 1, g: 0, shapeOnly: 'wrect' },
+      { id: 'WD', label: '工作物圆柱直径', sym: 'WD', unit: 'mm', def: 0, step: 1, g: 0, shapeOnly: 'wcyl' },
+      { id: 'WC', label: '工作物圆柱长度', sym: 'WC', unit: 'mm', def: 0, step: 1, g: 0, shapeOnly: 'wcyl' },
+      { id: 'rho', label: '工作台材质密度', sym: 'ρ', unit: 'kg/m³', def: 300, step: 10, g: 0 },
+      { id: 'rhoW', label: '工作物材质密度', sym: 'ρw', unit: 'kg/m³', def: 0, step: 10, g: 0, tblOnly: ['rect', 'cyl'],
+        hint: '填 0 沿用工作台密度 ρ' },
+      { id: 'n', label: '工作物数量', sym: 'n', unit: '个', def: 1, step: 1, g: 1, hint: '工作物件数；0 表示不计工作物' },
+      { id: 'l', label: '中心至工作物中心距离', sym: 'l', unit: 'mm', def: 0, step: 10, g: 1, hint: '工件重心到转盘回转轴的偏心距离（mm）' },
+      { id: 'theta', label: '定位角度', sym: 'θ', unit: '°', def: 135, step: 1, g: 1 },
+      { id: 't', label: '定位时间', sym: 't', unit: 's', def: 2, step: 0.1, g: 1 },
+      { id: 'kA', label: '加减速时间比', sym: 'A', unit: '—', def: 0.25, step: 0.05, g: 1 },
+      { id: 'i', label: '减速机减速比', sym: 'i', unit: '—', def: 5, step: 1, g: 1 },
+      { id: 'etaG', label: '减速机效率', sym: 'ηG', unit: '—', def: 0.9, step: 0.01, g: 1 },
+      { id: 'Nrated', label: '电机额定转速', sym: 'NR', unit: 'rpm', def: 3000, step: 100, g: 2, motorN: true },
+      { id: 'ratioMax', label: '惯量比允许上限', sym: '(J/JM)m', unit: '倍', def: 15, step: 1, g: 2, hint: '伺服 15；步进电机 5' },
+      { id: 'overTarget', label: '过载允许倍数', sym: 'T/Tm', unit: '倍', def: 2, step: 0.1, g: 2, hint: '峰值÷额定；硬上限 2.5' },
+      { id: 'Jsrc', label: '按功率取转子惯量', sym: 'MS1', unit: '', def: '', g: 2, type: 'select', opts: MS1_OPTS,
+        hint: '汇川 MS1 手册：选型号即把惯量填入 JM（kg·cm²）' },
+      { id: 'Jm', label: '电机转子惯量', sym: 'JM', unit: 'kg·cm²', def: 4.8, step: 0.01, g: 2, motorJ: true },
+      { id: 'Jbrake', label: '抱闸形式', sym: '抱闸', unit: '', def: 'nb', g: 2, type: 'select',
+        opts: [{ v: 'nb', t: '非抱闸电机' }, { v: 'b', t: '抱闸电机' }],
+        hint: '手册中带抱闸惯量略大，按所选形式取对应值' },
+      { id: 'S', label: '安全系数', sym: 'S', unit: '—', def: 2.5, step: 0.1, g: 2 }
+    ]
+  },
+  {
+    id: 'linear', idx: '06', name: '直线电机', tag: 'LINEAR MOTOR',
+    desc: '直线电机推力选型：由负载质量与目标速度反算加速推力、均方根推力与连续/峰值需求',
+    compute: computeLinear, motor: false,
+    fields: [
+      { id: 'ML', label: '负载质量', sym: 'ML', unit: 'kg', def: 4, step: 0.1, g: 0 },
+      { id: 'Vm', label: '最大运动速度', sym: 'Vm', unit: 'm/s', def: 0.25, step: 0.01, g: 0 },
+      { id: 'Tacc', label: '加速时间', sym: 'Ta', unit: 's', def: 0.1, step: 0.01, g: 1 },
+      { id: 'Tb', label: '匀速时间', sym: 'Tb', unit: 's', def: 1, step: 0.1, g: 1 },
+      { id: 'Tc', label: '减速时间', sym: 'Tc', unit: 's', def: 0.1, step: 0.01, g: 1 },
+      { id: 'Ttot', label: '周期时间', sym: 'T', unit: 's', def: 2, step: 0.1, g: 1 },
+      { id: 'Fm', label: '预选峰值推力', sym: 'Fm', unit: 'N', def: 150, step: 1, g: 2 },
+      { id: 'Mp', label: '动子质量', sym: 'Mp', unit: 'kg', def: 0.5, step: 0.1, g: 2 },
+      { id: 'Fcont', label: '电机连续推力', sym: 'Fc', unit: 'N', def: 35.2, step: 0.1, g: 2, hint: '按预选型号样本填写' },
+      { id: 'Fpeak', label: '电机峰值推力', sym: 'Fp', unit: 'N', def: 170, step: 0.1, g: 2 },
+      { id: 'S', label: '安全系数', sym: 'S', unit: '—', def: 1.2, step: 0.05, g: 2 }
+    ]
+  },
+  {
+    id: 'torqueConv', idx: '07', name: '惯量→转矩换算', tag: 'J · T',
+    desc: '已知负载惯量与运动要求，反算角加速度、最高转速与加减速转矩',
+    compute: computeTorqueFromInertia, motor: true, motorSetTorque: true,
+    fields: [
+      { id: 'i', label: '减速比', sym: 'i', unit: '—', def: 1, step: 1, g: 1 },
+      { id: 't', label: '每次定位时间', sym: 't', unit: 's', def: 2, step: 0.1, g: 1 },
+      { id: 'theta', label: '每次运动角度', sym: 'θ', unit: '°', def: 180, step: 1, g: 1 },
+      { id: 'kA', label: '加减速时间比', sym: 'A', unit: '—', def: 0.15, step: 0.05, g: 1 },
+      { id: 'J', label: '负载惯量', sym: 'J', unit: 'kg·m²', def: 2.5, step: 0.1, g: 0 },
+      { id: 'Nrated', label: '电机额定转速', sym: 'NR', unit: 'rpm', def: 3000, step: 100, g: 2, motorN: true },
+      { id: 'Jm', label: '预选电机惯量', sym: 'JM', unit: 'kg·cm²', def: 0, step: 0.01, g: 2, motorJ: true },
+      { id: 'Tm', label: '电机额定转矩', sym: 'Tm', unit: 'N·m', def: 0, step: 0.1, g: 2, motorT: true }
+    ]
+  },
+  {
+    id: 'calcSel', idx: '08', name: '选型计算（减速比/扭矩/功率）', navName: '选型计算', tag: 'SELECT · RATIO / TORQUE / POWER',
+    desc: '按手册“选择计算示例”口径：先由速度与滚筒直径算转速、速比，再算输送扭矩、折算到电机轴并按运转系数补正，最后算减速电机输出功率',
+    compute: computeCalcSel, motor: false,
+    fields: [
+      { id: 'mode', label: '负载类型', sym: 'mode', unit: '—', def: 'fric', g: 0, type: 'select',
+        opts: [{ v: 'fric', t: '摩擦输送（计 μ·W）' }, { v: 'hold', t: '直接牵引（不计摩擦）' }],
+        hint: '摩擦输送按 μ·W·D/2；直接牵引按 W·D/2' },
+      { id: 'W', label: '物体总重量（工件）', sym: 'W', unit: 'kg', def: 400, step: 1, g: 0, hint: '被输送/牵引的工件（含夹具）总重量' },
+      { id: 'V', label: '运行速度', sym: 'V', unit: 'm/min', def: 80, step: 0.1, g: 0 },
+      { id: 'D', label: '滚筒 / 链轮直径', sym: 'D', unit: 'm', def: 0.2, step: 0.01, g: 0, hint: '手册示例为 0.2 m（φ200）' },
+      { id: 'Z1', label: '主动齿数（小）', sym: 'Z1', unit: '齿', def: 15, step: 1, g: 0 },
+      { id: 'Z2', label: '从动齿数（大）', sym: 'Z2', unit: '齿', def: 30, step: 1, g: 0 },
+      { id: 'n', label: '电机转速', sym: 'n', unit: 'rpm', def: 1500, step: 10, g: 0 },
+      { id: 'mu', label: '摩擦系数', sym: 'μ', unit: '—', def: 0.15, step: 0.01, g: 1 },
+      { id: 'eta1', label: '输送机效率', sym: 'η1', unit: '—', def: 0.95, step: 0.01, g: 1 },
+      { id: 'eta2', label: '链传动效率', sym: 'η2', unit: '—', def: 0.95, step: 0.01, g: 1 },
+      { id: 'loadClass', label: '负荷等级', sym: 'K', unit: '—', def: 'uniform', g: 1, type: 'select',
+        opts: [{ v: 'uniform', t: '均一负荷' }, { v: 'mid', t: '中冲击' }, { v: 'shock', t: '冲击' }],
+        hint: '与每日使用时间一起查运转系数 K' },
+      { id: 'hours', label: '每日使用时间', sym: 'h', unit: 'h/day', def: 's8', g: 1, type: 'select',
+        opts: [{ v: 's05', t: '0.5 hr' }, { v: 's2', t: '2 hr' }, { v: 's8', t: '8–10 hr' }, { v: 's24', t: '10–24 hr' }] }
+    ]
+  }
+];
+
+/* ============ 惯量形状计算 ============ */
+const SHAPES = [
+  {
+    id: 'cylP', name: '圆柱体（轴线平行）', sub: '长度方向中心线 ∥ 旋转轴线',
+    defs: { d0: 30, d1: 0, L: 600, rho: 7800, e: 0 },
+    fields: [
+      { id: 'd0', label: '外径 d0', unit: 'mm' }, { id: 'd1', label: '内径 d1', unit: 'mm' },
+      { id: 'L', label: '长度 L', unit: 'mm' }, { id: 'rho', label: '密度 ρ', unit: 'kg/m³' },
+      { id: 'e', label: '重心到轴线 e', unit: 'mm' }
+    ],
+    compute: v => {
+      const d0 = v.d0 / 1000, d1 = v.d1 / 1000, L = v.L / 1000, e = v.e / 1000;
+      const m = PI * (Math.pow(d0 / 2, 2) - Math.pow(d1 / 2, 2)) * L * v.rho;
+      const J = ((PI / 32) * v.rho * L * (Math.pow(d0, 4) - Math.pow(d1, 4)) + m * e * e);
+      return { m, J: J * 1e4 };
+    }
+  },
+  {
+    id: 'cylV', name: '圆柱体（轴线垂直）', sub: '长度方向中心线 ⊥ 旋转轴线',
+    defs: { d0: 25.4, d1: 0, L: 20, rho: 5000, e: 0 },
+    fields: [
+      { id: 'd0', label: '外径 d0', unit: 'mm' }, { id: 'd1', label: '内径 d1', unit: 'mm' },
+      { id: 'L', label: '长度 L', unit: 'mm' }, { id: 'rho', label: '密度 ρ', unit: 'kg/m³' },
+      { id: 'e', label: '重心到轴线 e', unit: 'mm' }
+    ],
+    compute: v => {
+      const d0 = v.d0 / 1000, d1 = v.d1 / 1000, L = v.L / 1000, e = v.e / 1000;
+      const m = PI * (Math.pow(d0 / 2, 2) - Math.pow(d1 / 2, 2)) * L * v.rho;
+      const J = (1 / 4) * m * ((d0 * d0 + d1 * d1) / 4 + L * L / 3) + m * e * e;
+      return { m, J: J * 1e4 };
+    }
+  },
+  {
+    id: 'box', name: '方形物体', sub: '长方体绕中心轴（垂直于 x-y 面）',
+    defs: { x: 180, y: 180, z: 100, rho: 1600, e: 0 },
+    fields: [
+      { id: 'x', label: '长度 x', unit: 'mm' }, { id: 'y', label: '宽度 y', unit: 'mm' },
+      { id: 'z', label: '高度 z', unit: 'mm' }, { id: 'rho', label: '密度 ρ', unit: 'kg/m³' },
+      { id: 'e', label: '重心到轴线 e', unit: 'mm' }
+    ],
+    compute: v => {
+      const x = v.x / 1000, y = v.y / 1000, z = v.z / 1000, e = v.e / 1000;
+      const m = x * y * z * v.rho;
+      const J = (1 / 12) * m * (x * x + y * y) + m * e * e;
+      return { m, J: J * 1e4 };
+    }
+  },
+  {
+    id: 'disc', name: '圆盘 / 饼状物体', sub: '实心圆盘绕中心轴',
+    defs: { d: 800, h: 320, rho: 1000, e: 0 },
+    fields: [
+      { id: 'd', label: '直径 d', unit: 'mm' }, { id: 'h', label: '厚度 h', unit: 'mm' },
+      { id: 'rho', label: '密度 ρ', unit: 'kg/m³' }, { id: 'e', label: '重心到轴线 e', unit: 'mm' }
+    ],
+    compute: v => {
+      const d = v.d / 1000, h = v.h / 1000, e = v.e / 1000;
+      const m = PI * Math.pow(d / 2, 2) * h * v.rho;
+      const J = (1 / 8) * m * d * d + m * e * e;
+      return { m, J: J * 1e4 };
+    }
+  },
+  {
+    id: 'line', name: '直线运动物体', sub: '折算到电机轴（丝杠/皮带直线运动）',
+    defs: { A: 0.1, m: 100 },
+    fields: [{ id: 'A', label: '每转直线位移 A', unit: 'm' }, { id: 'm', label: '物体质量 m', unit: 'kg' }],
+    compute: v => {
+      const J = v.m * Math.pow(v.A / (2 * PI), 2);
+      return { m: v.m, J: J * 1e4 };
+    }
+  },
+  {
+    id: 'direct', name: '直接惯量换算', sub: '已知 J0，按平行轴定理换算到旋转轴',
+    defs: { J0: 10, m: 20, e: 10 },
+    fields: [
+      { id: 'J0', label: '惯量 J0', unit: 'kg·cm²' },
+      { id: 'm', label: '质量 m', unit: 'kg' },
+      { id: 'e', label: '重心到轴线 e', unit: 'mm' }
+    ],
+    compute: v => ({ m: v.m, J: v.J0 + v.m * v.e * v.e / 100 })
+  }
+];
+const DENSITY_PRESET = [
+  { n: '铁 7900', v: 7900 }, { n: '铝 2800', v: 2800 }, { n: '黄铜 8500', v: 8500 }, { n: '尼龙 1100', v: 1100 },
+  { n: '钢 7800', v: 7800 }, { n: '自定义', v: null }
+];
+
+/* ============ 状态 ============ */
+const LS_KEY = 'hkServoV11';
+const state = { cur: 'screwH', vals: {}, shapes: {} };
+
+MODULES.forEach(m => {
+  state.vals[m.id] = {};
+  m.fields.forEach(f => state.vals[m.id][f.id] = f.def);
+});
+SHAPES.forEach(s => state.shapes[s.id] = Object.assign({}, s.defs));
+
+(function loadState(){
+  try {
+    const raw = localStorage.getItem(LS_KEY);
+    if (!raw) return;
+    const obj = JSON.parse(raw);
+    if (obj.vals) {
+      Object.keys(obj.vals).forEach(k => {
+        if (state.vals[k]) Object.assign(state.vals[k], obj.vals[k]);
+      });
+    }
+    if (obj.shapes) {
+      Object.keys(obj.shapes).forEach(k => {
+        if (state.shapes[k]) Object.assign(state.shapes[k], obj.shapes[k]);
+      });
+    }
+  } catch (e) { /* 忽略损坏的本地数据 */ }
+})();
+
+let saveTimer = null;
+function saveState(){
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => {
+    try { localStorage.setItem(LS_KEY, JSON.stringify({ vals: state.vals, shapes: state.shapes })); } catch (e) {}
+  }, 200);
+}
+
+/* ============ 组件 ============ */
+const $ = sel => document.querySelector(sel);
+const view = $('#view');
+
+function esc(s){ return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+
+function fieldHTML(f, val){
+  if (f.type === 'select') {
+    const opts = (f.opts || []).map(o => '<option value="' + o.v + '"' + (val === o.v ? ' selected' : '') + '>' + o.t + '</option>').join('');
+    return '<div class="field">' +
+      '<label>' + f.label + '<b>' + f.sym + '</b></label>' +
+      '<div class="inp"><select class="fsel" data-fid="' + f.id + '">' + opts + '</select></div>' +
+      (f.hint ? '<p class="hint">' + f.hint + '</p>' : '') +
+    '</div>';
+  }
+  if (f.readonly) {
+    return '<div class="field">' +
+      '<label>' + f.label + '<b>' + f.sym + '<em>自动</b></em></label>' +
+      '<div class="inp ro"><span class="tag-ro">AUTO</span>' +
+        '<span class="ro-val" data-auto="' + f.id + '">' + val + '</span>' +
+        (f.unit !== '—' ? '<span class="unit">' + f.unit + '</span>' : '') + '</div>' +
+      (f.hint ? '<p class="hint">' + f.hint + '</p>' : '') +
+    '</div>';
+  }
+  const ifMotor = (f.motorJ || f.motorT || f.motorN)
+    ? ' data-motorfill="' + (f.motorJ ? 'J' : (f.motorT ? 'T' : 'N')) + '"' : '';
+  return '<div class="field">' +
+    '<label>' + f.label + '<b>' + f.sym + '</b></label>' +
+    '<div class="inp"><input type="number" inputmode="decimal" step="' + (f.step || 'any') + '" data-fid="' + f.id + '"' + ifMotor + ' value="' + val + '">' +
+    (f.unit !== '—' ? '<span class="unit">' + f.unit + '</span>' : '') + '</div>' +
+    (f.hint ? '<p class="hint">' + f.hint + '</p>' : '') +
+  '</div>';
+}
+
+function massNoteHTML(v){
+  const geo = tableGeo(v);
+  const w = workGeo(v);
+  const isDiscTable = (v.shape || 'disc') === 'disc';
+  const rhoNote = isDiscTable
+    ? 'ρw = ρ = ' + fmt(v.rho) + '（转盘为圆盘，工件沿用台面密度）'
+    : ((v.rhoW > 0) ? 'ρw = ' + fmt(v.rhoW) : 'ρw = ρ = ' + fmt(v.rho) + '（未单独填密度）');
+  return '<div class="mass-note" id="massNote">' +
+    '<b>工作台质量 / 惯量（' + geo.name + '，按几何尺寸 × 密度自动计算）</b>' +
+    '<span>质量 ' + geo.mForm + ' = ' + geo.mSub + ' = <em>' + fmt(geo.m) + ' kg</em></span>' +
+    '<span>惯量 ' + geo.jForm + ' = ' + geo.jSub + ' = <em>' + fmt(geo.J) + ' kg·m²</em></span>' +
+    '<b style="margin-top:6px">工作物单件质量 / 自转惯量（' + w.name + '，' + rhoNote + '）</b>' +
+    '<span>质量 ' + w.mForm + ' = ' + w.mSub + ' = <em>' + fmt(w.m) + ' kg</em></span>' +
+    '<span>惯量 ' + w.jForm + ' = ' + w.jSub + ' = <em>' + fmt(w.J) + ' kg·m²</em></span>' +
+    (isDiscTable ? '<span style="color:#7c6a3a">圆盘形式：工件与台面同直径 / 同厚度 / 同密度；工作物数量 n = 0 即不计工件</span>' : '') +
+  '</div>';
+}
+
+function geoTableMass(v){
+  return tableGeo(v).m;
+}
+function geoTableJ(v){
+  return tableGeo(v).J;
+}
+
+/* 分度盘三种形式的示意图（SVG，随所选形式切换） */
+const IDX_SHAPE_ICON = {
+  disc: '<svg viewBox="0 0 96 74"><ellipse cx="48" cy="26" rx="30" ry="10" fill="#e7eef5" stroke="#9db4c8"/>' +
+    '<path d="M18 26v14c0 5.5 13.4 10 30 10s30-4.5 30-10V26" fill="#f4f8fb" stroke="#9db4c8"/>' +
+    '<text x="48" y="52" font-size="9" text-anchor="middle" fill="#5d6b7a">圆盘</text></svg>',
+  rect: '<svg viewBox="0 0 96 74"><path d="M22 24h38l16 8H38z" fill="#e7eef5" stroke="#9db4c8"/>' +
+    '<path d="M22 24v18h38v-18" fill="#f4f8fb" stroke="#9db4c8"/>' +
+    '<path d="M60 32l16 8v18l-16-8z" fill="#eef3f8" stroke="#9db4c8"/>' +
+    '<text x="46" y="62" font-size="9" text-anchor="middle" fill="#5d6b7a">长方形</text></svg>',
+  cyl: '<svg viewBox="0 0 96 74"><ellipse cx="26" cy="34" rx="9" ry="16" fill="#e7eef5" stroke="#9db4c8"/>' +
+    '<path d="M26 18h44v32H26z" fill="#f4f8fb" stroke="#9db4c8"/>' +
+    '<ellipse cx="70" cy="34" rx="9" ry="16" fill="#eef3f8" stroke="#9db4c8"/>' +
+    '<text x="48" y="62" font-size="9" text-anchor="middle" fill="#5d6b7a">圆柱体</text></svg>'
+};
+
+const IDX_SHAPE_NAME = { disc: '圆盘', rect: '长方形', cyl: '圆柱体' };
+
+function indexShapePickerHTML(v){
+  const cur = v.shape || 'disc';
+  const cards = ['disc', 'rect', 'cyl'].map(id =>
+    '<button type="button" class="idx-shape' + (id === cur ? ' on' : '') + '" data-shape="' + id + '">' +
+      IDX_SHAPE_ICON[id] + '</button>').join('');
+  return '<div class="idx-shape-row"><div class="idx-shape-cap">分度盘形式<small>点击切换示意图与公式</small></div>' +
+    '<div class="idx-shape-grid">' + cards + '</div></div>';
+}
+
+/* 当前形式的带尺寸示意图：显示旋转轴线与关键尺寸 */
+function indexShapeSVG(v){
+  const s = v.shape || 'disc';
+  let body = '', dims = '', cap = '';
+  if (s === 'rect') {
+    body = '<path d="M56 96h104l40 20H96z" fill="#eef4f9" stroke="#9db4c8"/>' +
+      '<path d="M56 96v34h104v-34" fill="#f7fafc" stroke="#9db4c8"/>' +
+      '<path d="M160 116l40 20v34l-40-20z" fill="#e9f0f7" stroke="#9db4c8"/>';
+    dims = '<line x1="56" y1="146" x2="160" y2="146" stroke="#5d6b7a" stroke-width="1"/>' +
+      '<text x="108" y="158" font-size="11" text-anchor="middle" fill="#33414f">LB = ' + fmt(v.LB || 0) + ' mm</text>' +
+      '<line x1="176" y1="100" x2="206" y2="112" stroke="#5d6b7a" stroke-width="1"/>' +
+      '<text x="208" y="104" font-size="11" fill="#33414f">WB = ' + fmt(v.WB || 0) + '</text>' +
+      '<line x1="40" y1="96" x2="40" y2="130" stroke="#5d6b7a" stroke-width="1"/>' +
+      '<text x="12" y="90" font-size="11" fill="#33414f">HB = ' + fmt(v.HB || 0) + '</text>';
+    cap = '长方形转盘绕板中心的竖直轴旋转｜JT = m·(LB² + WB²) / 12';
+  } else if (s === 'cyl') {
+    body = '<ellipse cx="86" cy="112" rx="22" ry="40" fill="#eef4f9" stroke="#9db4c8"/>' +
+      '<path d="M86 72h96v80H86z" fill="#f7fafc" stroke="#9db4c8"/>' +
+      '<ellipse cx="182" cy="112" rx="22" ry="40" fill="#e9f0f7" stroke="#9db4c8"/>';
+    dims = '<line x1="86" y1="158" x2="182" y2="158" stroke="#5d6b7a" stroke-width="1"/>' +
+      '<text x="134" y="172" font-size="11" text-anchor="middle" fill="#33414f">HC = ' + fmt(v.HC || 0) + ' mm</text>' +
+      '<line x1="204" y1="84" x2="228" y2="140" stroke="#5d6b7a" stroke-width="1"/>' +
+      '<text x="230" y="96" font-size="11" fill="#33414f">DC = ' + fmt(v.DC || 0) + '</text>';
+    cap = '圆柱横放（轴线水平、穿过转盘中心），绕竖直轴旋转｜JT = m·(DC²/16 + HC²/12)';
+  } else {
+    body = '<ellipse cx="130" cy="100" rx="84" ry="30" fill="#eef4f9" stroke="#9db4c8"/>' +
+      '<path d="M46 100v34c0 16.5 37.6 30 84 30s84-13.5 84-30v-34" fill="#f7fafc" stroke="#9db4c8"/>';
+    dims = '<line x1="46" y1="152" x2="214" y2="152" stroke="#5d6b7a" stroke-width="1"/>' +
+      '<text x="130" y="166" font-size="11" text-anchor="middle" fill="#33414f">DT = ' + fmt(v.DT || 0) + ' mm</text>' +
+      '<line x1="226" y1="100" x2="226" y2="130" stroke="#5d6b7a" stroke-width="1"/>' +
+      '<text x="232" y="116" font-size="11" fill="#33414f">LT = ' + fmt(v.LT || 0) + '</text>';
+    cap = '圆盘绕中心竖直轴旋转｜JT = π·ρ·LT·DT⁴ / 32 = m·DT² / 8';
+  }
+  return '<div class="idx-svg-wrap"><svg viewBox="0 0 280 186" class="idx-svg">' +
+    '<line x1="130" y1="18" x2="130" y2="176" stroke="#c9d5e0" stroke-dasharray="5 4" stroke-width="1"/>' +
+    '<text x="134" y="22" font-size="10" fill="#8c9aa8">旋转轴（竖直）</text>' +
+    body + dims +
+  '</svg><p class="idx-cap">' + IDX_SHAPE_NAME[s] + ' · ' + cap + '</p></div>';
+}
+
+/* 工作物（工件）示意图：小尺寸版，尺寸取自 DW/LW、WL/WW/WH 或 WD/WC */
+function workShapeSVG(v){
+  const s = v.wshape || 'disc';
+  const isDiscTable = (v.shape || 'disc') === 'disc';
+  const GN = { disc: '圆盘', rect: '长方形', cyl: '圆柱体（横放）' };
+  let body = '', dims = '';
+  if (s === 'rect') {
+    body = '<path d="M62 62h92l34 16H96z" fill="#eef4f9" stroke="#9db4c8"/>' +
+      '<path d="M62 62v22h92v-22" fill="#f7fafc" stroke="#9db4c8"/>' +
+      '<path d="M154 78l34 16v22l-34-16z" fill="#e9f0f7" stroke="#9db4c8"/>';
+    dims = '<line x1="62" y1="100" x2="154" y2="100" stroke="#5d6b7a" stroke-width="1"/>' +
+      '<text x="108" y="112" font-size="10" text-anchor="middle" fill="#33414f">WL = ' + fmt(v.WL || 0) + '</text>' +
+      '<line x1="166" y1="66" x2="188" y2="76" stroke="#5d6b7a" stroke-width="1"/>' +
+      '<text x="190" y="70" font-size="10" fill="#33414f">WW = ' + fmt(v.WW || 0) + '</text>' +
+      '<line x1="50" y1="62" x2="50" y2="84" stroke="#5d6b7a" stroke-width="1"/>' +
+      '<text x="26" y="58" font-size="10" fill="#33414f">WH = ' + fmt(v.WH || 0) + '</text>';
+  } else if (s === 'cyl') {
+    body = '<ellipse cx="90" cy="76" rx="18" ry="26" fill="#eef4f9" stroke="#9db4c8"/>' +
+      '<path d="M90 50h78v52H90z" fill="#f7fafc" stroke="#9db4c8"/>' +
+      '<ellipse cx="168" cy="76" rx="18" ry="26" fill="#e9f0f7" stroke="#9db4c8"/>';
+    dims = '<line x1="90" y1="110" x2="168" y2="110" stroke="#5d6b7a" stroke-width="1"/>' +
+      '<text x="129" y="122" font-size="10" text-anchor="middle" fill="#33414f">WC = ' + fmt(v.WC || 0) + '</text>' +
+      '<line x1="182" y1="58" x2="198" y2="94" stroke="#5d6b7a" stroke-width="1"/>' +
+      '<text x="200" y="66" font-size="10" fill="#33414f">WD = ' + fmt(v.WD || 0) + '</text>';
+  } else {
+    body = '<ellipse cx="130" cy="66" rx="56" ry="18" fill="#eef4f9" stroke="#9db4c8"/>' +
+      '<path d="M74 66v20c0 10 25 18 56 18s56-8 56-18v-20" fill="#f7fafc" stroke="#9db4c8"/>';
+    dims = '<line x1="74" y1="100" x2="186" y2="100" stroke="#5d6b7a" stroke-width="1"/>' +
+      '<text x="130" y="112" font-size="10" text-anchor="middle" fill="#33414f">DW = ' + fmt(isDiscTable ? (v.DT || 0) : (v.DW || 0)) + '</text>' +
+      '<line x1="196" y1="66" x2="196" y2="82" stroke="#5d6b7a" stroke-width="1"/>' +
+      '<text x="200" y="74" font-size="10" fill="#33414f">LW = ' + fmt(isDiscTable ? (v.LT || 0) : (v.LW || 0)) + '</text>';
+  }
+  const capTitle = isDiscTable ? '工件与台面同尺寸（圆盘）' : ('工作物形式与尺寸（' + GN[s] + '）');
+  return '<div class="idx-svg-wrap"><div class="group-label" style="margin:0 0 4px">' + capTitle + '</div>' +
+    '<svg viewBox="0 0 280 130" class="idx-svg" style="max-width:240px">' +
+    '<line x1="130" y1="16" x2="130" y2="120" stroke="#c9d5e0" stroke-dasharray="5 4" stroke-width="1"/>' +
+    body + dims + '</svg>' +
+    (isDiscTable ? '<p class="idx-cap">转盘为圆盘时，工件沿用台面的直径 DT、厚度 LT 与密度 ρ</p>' : '') + '</div>';
+}
+
+/* ---------- 模块 8 示意图：电机 → 链轮 Z1/Z2 → 滚筒 D → 工件 W ---------- */
+function calcSelSVG(v, res){
+  const fric = (v.mode || 'fric') === 'fric';
+  const D = v.D || 0;
+  const N1 = D > 0 ? v.V / (PI * D) : NaN;
+  const zr = (v.Z1 > 0 && v.Z2 > 0) ? v.Z2 / v.Z1 : NaN;
+  const N2 = isFinite(zr) ? N1 * zr : NaN;
+  const i = (N2 > 0) ? v.n / N2 : NaN;
+
+  /* 关键数值：优先用计算结果（含 T3 / P），无结果时只标转速与速比 */
+  const mt = {};
+  if (res && res.metrics) res.metrics.forEach(m => { mt[m.sym] = m.v; });
+  const N1t = mt.N1 !== undefined ? mt.N1 : fmt(N1);
+  const N2t = mt.N2 !== undefined ? mt.N2 : fmt(N2);
+  const it  = mt.i  !== undefined ? mt.i  : (isFinite(i) ? fmt(i) + ' : 1' : '—');
+  const T3t = mt.T3 !== undefined ? mt.T3 : null;      /* mt.T3 后出现者覆盖前值 → N·m */
+  const Pt  = mt.P  !== undefined ? mt.P  : null;
+
+  /* ---- 与手册示例同构的画法：滚筒/滑轮 → 链轮 Z2 → 链条 → 电机侧 Z1 ---- */
+  let geo = '', cap = '', note = '';
+
+  /* 斜纹理（工件剖面），与手册一致 */
+  const hatchDef =
+    '<pattern id="selHatch" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">' +
+      '<line x1="0" y1="0" x2="0" y2="7" stroke="#8fa3b4" stroke-width="1.1"/></pattern>';
+
+  if (fric) {
+    /* Example1：皮带输送，工件 W 在带上，左从动轮 + 右驱动轮（Z2 同轴）→ 链条 → 电机 Z1 */
+    geo =
+      /* 皮带（上下两条切边） */
+      '<line x1="160" y1="100" x2="390" y2="115" stroke="#5d6b7a" stroke-width="2"/>' +
+      '<line x1="160" y1="240" x2="390" y2="225" stroke="#5d6b7a" stroke-width="2"/>' +
+      /* 左从动滚筒 */
+      '<circle cx="160" cy="170" r="70" fill="#fbfcfe" stroke="#9db4c8" stroke-width="1.4"/>' +
+      '<line x1="100" y1="170" x2="220" y2="170" stroke="#c9d5e0" stroke-width="1" stroke-dasharray="6 4"/>' +
+      '<line x1="160" y1="110" x2="160" y2="230" stroke="#c9d5e0" stroke-width="1" stroke-dasharray="6 4"/>' +
+      /* 右驱动滚筒 + 同轴链轮 Z2 */
+      '<circle cx="390" cy="170" r="55" fill="#f7fafc" stroke="#5d6b7a" stroke-width="1.6"/>' +
+      '<circle cx="390" cy="170" r="28" fill="#fff" stroke="#0e7d88" stroke-width="1.5"/>' +
+      '<line x1="362" y1="170" x2="418" y2="170" stroke="#0e7d88" stroke-width="1"/>' +
+      '<line x1="390" y1="142" x2="390" y2="198" stroke="#0e7d88" stroke-width="1"/>' +
+      /* 工件 W（斜纹方块） */
+      '<rect x="175" y="46" width="120" height="54" fill="url(#selHatch)" stroke="#5d6b7a" stroke-width="1.2"/>' +
+      '<text x="235" y="38" font-size="11" font-weight="600" text-anchor="middle" fill="#1f2c39">W = ' + fmt(v.W) + ' kg</text>' +
+      /* 速度 V（向左） */
+      '<line x1="352" y1="28" x2="296" y2="28" stroke="#0e7d88" stroke-width="1.6" marker-end="url(#selArrowTeal)"/>' +
+      '<text x="362" y="32" font-size="10.5" font-weight="600" fill="#0e7d88" text-anchor="start">V = ' + fmt(v.V) + ' m/min</text>' +
+      /* 摩擦阻力 */
+      '<text x="26" y="268" font-size="9.5" fill="#c0392b">μ·W = ' + fmt((v.mu || 0) * (v.W || 0)) + ' kgf（皮带对工件的摩擦阻力，进入 T1）</text>' +
+      '<text x="26" y="314" font-size="9.5" fill="#33414f">传输路线　① 电机 n = ' + fmt(v.n) + ' rpm　→　② 链轮 Z1 = ' + fmt(v.Z1) + ' / Z2 = ' + fmt(v.Z2) +
+        '（i = Z2/Z1 = ' + fmt(zr) + '）</text>' +
+      '<text x="26" y="332" font-size="9.5" fill="#33414f">　　　　　→　③ 滚筒 D = ' + fmt(D) + ' m　→　④ 工件 W = ' + fmt(v.W) + ' kg，V = ' + fmt(v.V) + ' m/min</text>' +
+      /* 链条：Z2 → Z1 */
+      '<line x1="390" y1="142" x2="556" y2="278" stroke="#8fa3b4" stroke-width="2" stroke-dasharray="6 3"/>' +
+      '<line x1="390" y1="198" x2="556" y2="322" stroke="#8fa3b4" stroke-width="2" stroke-dasharray="6 3"/>' +
+      /* 电机侧链轮 Z1 + 减速电机 */
+      '<circle cx="556" cy="300" r="22" fill="#fff" stroke="#0e7d88" stroke-width="1.5"/>' +
+      '<line x1="536" y1="300" x2="576" y2="300" stroke="#0e7d88" stroke-width="1"/>' +
+      '<line x1="556" y1="280" x2="556" y2="320" stroke="#0e7d88" stroke-width="1"/>' +
+      '<rect x="530" y="318" width="96" height="58" rx="5" fill="#eef4f9" stroke="#9db4c8"/>' +
+      '<rect x="538" y="376" width="14" height="8" fill="#dbe5ee" stroke="#9db4c8"/>' +
+      '<rect x="604" y="376" width="14" height="8" fill="#dbe5ee" stroke="#9db4c8"/>' +
+      '<text x="578" y="344" font-size="12" font-weight="600" text-anchor="middle" fill="#1f2c39">M</text>' +
+      '<text x="578" y="361" font-size="8.5" text-anchor="middle" fill="#0e7d88">n = ' + fmt(v.n) + ' rpm</text>' +
+      /* 三处引线标注（照手册排版） */
+      '<line x1="452" y1="118" x2="422" y2="140" stroke="#5d6b7a" stroke-width=".9"/>' +
+      '<text x="458" y="112" font-size="10" fill="#33414f">Pulley dim 滚筒 φ' + fmt(Math.round(D * 1000)) + '（D = ' + fmt(D) + ' m）</text>' +
+      '<line x1="452" y1="186" x2="420" y2="186" stroke="#5d6b7a" stroke-width=".9"/>' +
+      '<text x="458" y="190" font-size="10" fill="#33414f">Sprocket 齿数 Z2 = ' + fmt(v.Z2) + '（滚筒轴）</text>' +
+      '<line x1="582" y1="296" x2="612" y2="288" stroke="#5d6b7a" stroke-width=".9"/>' +
+      '<text x="616" y="284" font-size="10" fill="#33414f">Z1 = ' + fmt(v.Z1) + ' 齿</text>';
+    cap = 'Example1 摩擦输送：工件 W 随皮带以 V 前进，左为从动滚筒、右为驱动滚筒（同轴装链轮 Z2），经链条传到电机侧 Z1，电机转速 n 降到输出 N2';
+    note = 'T1 =（μ·W·D/2）/ η1 → T2 = T1·(Z1/Z2)/η2 → T3 = T2·K → P = T3·9.8·N2/9550';
+  } else {
+    /* Example2：竖直牵引，钢丝绳绕过滑轮垂直吊 W，Z2 同轴 → 链条 → 电机 Z1 */
+    geo =
+      /* 钢丝绳 + 吊重 */
+      '<line x1="250" y1="208" x2="250" y2="266" stroke="#8f7a4a" stroke-width="2"/>' +
+      '<rect x="198" y="266" width="104" height="58" fill="url(#selHatch)" stroke="#5d6b7a" stroke-width="1.2"/>' +
+      '<text x="250" y="302" font-size="11" font-weight="600" text-anchor="middle" fill="#1f2c39">W = ' + fmt(v.W) + ' kg</text>' +
+      /* 滑轮 + 同轴链轮 Z2 */
+      '<circle cx="250" cy="150" r="58" fill="#f7fafc" stroke="#5d6b7a" stroke-width="1.6"/>' +
+      '<circle cx="250" cy="150" r="28" fill="#fff" stroke="#0e7d88" stroke-width="1.5"/>' +
+      '<line x1="222" y1="150" x2="278" y2="150" stroke="#0e7d88" stroke-width="1"/>' +
+      '<line x1="250" y1="122" x2="250" y2="178" stroke="#0e7d88" stroke-width="1"/>' +
+      '<line x1="192" y1="150" x2="308" y2="150" stroke="#c9d5e0" stroke-width="1" stroke-dasharray="6 4"/>' +
+      /* 速度 V（向下） */
+      '<line x1="322" y1="246" x2="322" y2="316" stroke="#0e7d88" stroke-width="1.6" marker-end="url(#selArrowTeal)"/>' +
+      '<text x="334" y="286" font-size="10.5" font-weight="600" fill="#0e7d88" text-anchor="start">V = ' + fmt(v.V) + ' m/min</text>' +
+      /* 链条：Z2 → Z1 */
+      '<line x1="250" y1="122" x2="546" y2="246" stroke="#8fa3b4" stroke-width="2" stroke-dasharray="6 3"/>' +
+      '<line x1="250" y1="178" x2="546" y2="290" stroke="#8fa3b4" stroke-width="2" stroke-dasharray="6 3"/>' +
+      /* 电机侧链轮 Z1 + 减速电机 */
+      '<circle cx="546" cy="268" r="22" fill="#fff" stroke="#0e7d88" stroke-width="1.5"/>' +
+      '<line x1="526" y1="268" x2="566" y2="268" stroke="#0e7d88" stroke-width="1"/>' +
+      '<line x1="546" y1="248" x2="546" y2="288" stroke="#0e7d88" stroke-width="1"/>' +
+      '<rect x="520" y="286" width="96" height="58" rx="5" fill="#eef4f9" stroke="#9db4c8"/>' +
+      '<rect x="528" y="344" width="14" height="8" fill="#dbe5ee" stroke="#9db4c8"/>' +
+      '<rect x="594" y="344" width="14" height="8" fill="#dbe5ee" stroke="#9db4c8"/>' +
+      '<text x="568" y="312" font-size="12" font-weight="600" text-anchor="middle" fill="#1f2c39">M</text>' +
+      '<text x="568" y="329" font-size="8.5" text-anchor="middle" fill="#0e7d88">n = ' + fmt(v.n) + ' rpm</text>' +
+      /* 引线标注 */
+      '<line x1="302" y1="108" x2="276" y2="126" stroke="#5d6b7a" stroke-width=".9"/>' +
+      '<text x="308" y="102" font-size="10" fill="#33414f">Pulley dim 滑轮 φ' + fmt(Math.round(D * 1000)) + '（D = ' + fmt(D) + ' m）</text>' +
+      '<line x1="332" y1="166" x2="282" y2="166" stroke="#5d6b7a" stroke-width=".9"/>' +
+      '<text x="338" y="170" font-size="10" fill="#33414f">Sprocket 齿数 Z2 = ' + fmt(v.Z2) + '（滑轮轴）</text>' +
+      '<line x1="572" y1="264" x2="600" y2="256" stroke="#5d6b7a" stroke-width=".9"/>' +
+      '<text x="604" y="252" font-size="10" fill="#33414f">Z1 = ' + fmt(v.Z1) + ' 齿</text>' +
+      '<text x="26" y="350" font-size="9.5" fill="#33414f">传输路线　① 电机 n = ' + fmt(v.n) + ' rpm　→　② 链轮 Z1 = ' + fmt(v.Z1) + ' / Z2 = ' + fmt(v.Z2) +
+        '（i = Z2/Z1 = ' + fmt(zr) + '）</text>' +
+      '<text x="26" y="368" font-size="9.5" fill="#33414f">　　　　　→　③ 滑轮 D = ' + fmt(D) + ' m　→　④ 工件 W = ' + fmt(v.W) + ' kg，V = ' + fmt(v.V) + ' m/min</text>';
+    cap = 'Example2 直接牵引：钢丝绳绕过滑轮吊起工件 W（不计摩擦），滑轮同轴装链轮 Z2，经链条传到电机侧 Z1，V 为吊重上升速度';
+    note = 'T1 =（W·D/2）/ η1 → T2 = T1·(Z1/Z2)/η2 → T3 = T2·K → P = T3·9.8·N2/9550';
+  }
+
+  const badges =
+    '<text x="26" y="424" font-size="10.5" fill="#33414f">' +
+    '<tspan fill="#0e7d88" font-weight="600">N1 = ' + N1t + ' rpm</tspan>' +
+    '<tspan dx="14">N2 = ' + N2t + ' rpm</tspan>' +
+    '<tspan dx="14" fill="#0e7d88" font-weight="600">i = ' + it + '</tspan>' +
+    (T3t ? '<tspan dx="14">T3 = ' + T3t + ' N·m</tspan>' : '') +
+    (Pt ? '<tspan dx="14">P = ' + Pt + ' kW</tspan>' : '') +
+    '</text>';
+
+  return '<div class="sel-fig-wrap">' +
+    '<svg viewBox="0 0 720 436" class="sel-fig" xmlns="http://www.w3.org/2000/svg">' +
+    '<defs>' +
+      '<marker id="selArrowTeal" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto">' +
+        '<path d="M0 0 L9 4.5 L0 9 z" fill="#0e7d88"/></marker>' +
+      hatchDef +
+    '</defs>' +
+    geo +
+    '<text x="26" y="402" font-size="9.5" fill="#5d6b7a">' + note + '</text>' +
+    badges +
+    '</svg>' +
+    '<p class="idx-cap">' + cap + '</p></div>';
+}
+
+/* 台面形状切换时，工作物形式默认跟随台面（用户单独改过工件形状则标记 wAuto=false 并保留其选择） */
+function syncWorkShape(vals, prevShape, nextShape){
+  if (!vals) return;
+  if (vals.wAuto === false) return;
+  vals.wshape = nextShape;
+}
+
+function paramsHTML(mod){
+  const vals = state.vals[mod.id];
+  const groups = [[0, '机械结构参数'], [1, '运行参数'], [2, '电机与校核']];
+  const shape = mod.id === 'indexT' ? (vals.shape || 'disc') : null;
+  const wshape = mod.id === 'indexT' ? (vals.wshape || 'disc') : null;
+  let html = '';
+  if (mod.id === 'indexT') html += indexShapePickerHTML(vals) + '<div id="svgTable">' + indexShapeSVG(vals) + '</div>';
+  html += '<div class="grid-params">';
+  groups.forEach(([g, title]) => {
+    const fs = mod.fields.filter(f => {
+      if (f.g !== g) return false;
+      if (f.tblOnly && mod.id === 'indexT' && !f.tblOnly.includes(shape)) return false;
+      if (!f.shapeOnly) return true;
+      return f.shapeOnly.charAt(0) === 'w' ? (f.shapeOnly === 'w' + wshape) : (f.shapeOnly === shape);
+    });
+    if (!fs.length) return;
+    html += '<div class="group-label">' + title + '</div>';
+    fs.forEach(f => {
+      let val = vals[f.id];
+      if (val === undefined || val === null) val = f.def;
+      // 工作物形状示意图：整宽一行，放在“工作物形式”之前
+      if (mod.id === 'indexT' && f.id === 'wshape') {
+        html += '<div id="svgWork" style="grid-column:1/-1">' + workShapeSVG(vals) + '</div>';
+      }
+      // 分度盘“工作台质量”为只读自动值：按所选形状的几何尺寸与密度实时算出
+      if (mod.id === 'indexT' && f.id === 'MT') val = fmt(geoTableMass(vals));
+      // 分度盘“电机转子惯量”：若已按 MS1 型号取值，提示手册值与是否被手改
+      if (mod.id === 'indexT' && f.id === 'Jm') {
+        const m = ms1ByIndex(vals.Jsrc);
+        if (m) {
+          const exp = vals.Jbrake === 'b' ? m.jb : m.jn;
+          const same = Math.abs((vals.Jm || 0) - exp) < 1e-6;
+          f = Object.assign({}, f, {
+            hint: same
+              ? '取 ' + m.m + '（' + (vals.Jbrake === 'b' ? '抱闸' : '非抱闸') + '）' + fmt(exp) + ' kg·cm²'
+              : '手册值 ' + fmt(exp) + ' kg·cm²，当前为手填 ' + fmt(vals.Jm || 0)
+          });
+        }
+      }
+      html += fieldHTML(f, val);
+    });
+  });
+  html += '</div>';
+  if (mod.id === 'indexT') html += massNoteHTML(vals);
+  return html;
+}
+
+function motorSelectHTML(mod){
+  if (!mod.motor) return '';
+  if (mod.id === 'indexT') return '';   /* 分度盘用“按功率取转子惯量 MS1”下拉，避免重复 */
+  const opts = MS1_CATALOG.map((m, k) => '<option value="' + k + '">' + ms1PowerTxt(m) + ' / ' + m.n + ' rpm / ' + fmt(9550 * m.p / m.n) + ' N·m · ' + m.m + '</option>').join('');
+  return '<div class="field" style="grid-column:1/-1">' +
+    '<label>从 MS1 手册机型预选（自动回填惯量与额定转速）<b>LIB</b></label>' +
+    '<div class="inp"><select style="flex:1;border:0;background:transparent;padding:6px 8px;font-family:inherit;font-size:12.5px;outline:none" id="motorSelect">' +
+    '<option value="-1">自定义 / 保持原值</option>' + opts + '</select></div></div>';
+}
+
+function metricsHTML(res){
+  return '<div class="metrics">' + res.metrics.map(m => {
+    const len = String(m.v).length;
+    const fs = len > 9 ? 15 : (len > 7 ? 18 : 22);
+    return '<div class="metric ' + (m.tone || '') + '">' +
+      '<div class="k">' + m.k + '<i>' + m.sym + '</i></div>' +
+      '<div class="v" style="font-size:' + fs + 'px">' + m.v + '</div>' +
+      '<div class="u">' + (m.u === '—' ? '' : m.u) + '</div>' +
+    '</div>';
+  }).join('') + '</div>';
+}
+
+function checksHTML(res){
+  if (!res.checks || !res.checks.length) return '';
+  return '<div style="margin-top:14px">' + res.checks.map(c =>
+    '<div class="check"><div class="dot ' + c.state + '"></div><div class="c-body">' +
+    '<p>' + c.title + '</p>' + (c.note ? '<small>' + c.note + '</small>' : '') +
+    '</div></div>').join('') + '</div>';
+}
+
+function chartSVG(c){
+  if (!c || !(c.t > 0) || !isFinite(c.vmax)) return '';
+  const w = 460, h = 168, pl = 46, pr = 12, pt = 14, pb = 28;
+  const iw = w - pl - pr, ih = h - pt - pb;
+  const t = c.t;
+  const t0 = Math.min(Math.max(c.t0, 0), t / 2);
+  const vmax = Math.max(c.vmax, 1e-9);
+  const X = x => pl + ix(x), Y = y => pt + ih - ih * (y / vmax);
+  function ix(x){ return iw * (x / t); }
+  const pts = [[0, 0], [t0, vmax], [t - t0, vmax], [t, 0]];
+  const path = pts.map(p => X(p[0]).toFixed(1) + ',' + Y(p[1]).toFixed(1)).join(' ');
+  return '<div class="chart-box"><svg viewBox="0 0 ' + w + ' ' + h + '" role="img" aria-label="速度曲线">' +
+    '<line x1="' + pl + '" y1="' + (pt + ih) + '" x2="' + (w - pr) + '" y2="' + (pt + ih) + '" stroke="#c3cedb"/>' +
+    '<line x1="' + pl + '" y1="' + pt + '" x2="' + pl + '" y2="' + (pt + ih) + '" stroke="#c3cedb"/>' +
+    '<polygon points="' + path + '" fill="rgba(14,125,136,.12)" stroke="#0e7d88" stroke-width="1.6"/>' +
+    '<line x1="' + X(t0) + '" y1="' + Y(vmax) + '" x2="' + X(t0) + '" y2="' + (pt + ih) + '" stroke="#c3cedb" stroke-dasharray="3 3"/>' +
+    '<line x1="' + X(t - t0) + '" y1="' + Y(vmax) + '" x2="' + X(t - t0) + '" y2="' + (pt + ih) + '" stroke="#c3cedb" stroke-dasharray="3 3"/>' +
+    '<text x="' + (pl - 6) + '" y="' + (pt + 4) + '" font-size="10" fill="#5d6b7a" text-anchor="end">' + fmt(vmax) + '</text>' +
+    '<text x="' + (pl - 6) + '" y="' + (pt + ih) + '" font-size="10" fill="#5d6b7a" text-anchor="end">0</text>' +
+    '<text x="' + pl + '" y="' + (pt + ih + 16) + '" font-size="10" fill="#5d6b7a" text-anchor="middle">0</text>' +
+    '<text x="' + X(t0) + '" y="' + (pt + ih + 16) + '" font-size="10" fill="#5d6b7a" text-anchor="middle">t0</text>' +
+    '<text x="' + X(t) + '" y="' + (pt + ih + 16) + '" font-size="10" fill="#5d6b7a" text-anchor="end">t=' + fmt(t) + 's</text>' +
+    '<text x="' + (w - pr) + '" y="' + (pt + 10) + '" font-size="10" fill="#5d6b7a" text-anchor="end">' + c.vunit + '</text>' +
+    '</svg><div class="chart-cap">' + c.label + ' — 梯形加减速（加速 ' + fmt(t0) + ' s，匀速 ' + fmt(Math.max(t - 2 * t0, 0)) + ' s，减速 ' + fmt(t0) + ' s）</div></div>';
+}
+
+function resultHTML(res, mod){
+  return metricsHTML(res) + checksHTML(res) + (res.chart ? '<div style="margin-top:14px">' + chartSVG(res.chart) + '</div>' : '');
+}
+
+function detailHTML(res){
+  const rows = res.detail.map(d =>
+    '<tr><td>' + d.name + '</td><td class="formula">' + d.sym + '</td>' +
+    '<td class="formula">' + esc(d.formula) + '</td>' +
+    '<td class="num">' + d.value + '</td><td>' + (d.unit || '') + '</td>' +
+    '<td class="formula">' + (d.sub || '') + '</td></tr>').join('');
+  return '<div class="table-wrap"><table><thead><tr><th style="width:24%">项目</th><th style="width:9%">符号</th>' +
+    '<th style="width:30%">公式</th><th style="width:11%;text-align:right">结果</th><th style="width:8%">单位</th><th>代入</th></tr></thead><tbody>' +
+    rows + '</tbody></table></div>';
+}
+
+function motorTableHTML(rec){
+  if (!rec) return '';
+  const rows = rec.rows.map(r => {
+    const isBest = r === rec.best;
+    const bestBal = isBest && r.balanced;
+    const cls = isBest ? (bestBal ? 'motor-row best' : 'motor-row minok') : (r === rec.minOk ? 'motor-row minok' : (r.level === 'ok' ? 'motor-row ok' : ''));
+    const tag = isBest
+      ? (bestBal ? '<span class="tag best">首选</span>' : '<span class="tag warn">勉强合格</span>')
+      : (r === rec.minOk ? '<span class="tag warn">最低要求</span>' : (r.ok ? '<span class="tag ok">可用</span>' : '<span class="tag no">不满足</span>'));
+    const why = [];
+    if (!r.speedOk) why.push('转速不足');
+    if (!r.contOk) why.push('连续转矩不足');
+    if (!r.peakOk) why.push('峰值转矩超 2.5 倍');
+    if (!r.usable) why.push('惯量比超 ' + fmt(rec.ratioMax));
+    else if (!r.ideal) why.push('惯量比 5～' + fmt(rec.ratioMax) + '（步进需 ≤ 5）');
+    if (r.ok && !r.balanced) why.push('过载 ' + fmt(r.over) + ' 倍 > 目标 ' + fmt(rec.overTarget));
+    const pTxt = r.m.p < 1 ? (r.m.p * 1000).toFixed(0) + ' W' : r.m.p + ' kW';
+    return '<tr class="' + cls + '"><td class="mono" style="font-size:11px">' + r.m.m + '</td>' +
+      '<td class="mono">' + pTxt + '</td>' +
+      '<td class="num">' + r.m.n + '</td><td class="num">' + fmt(r.Tr) + '</td>' +
+      '<td class="num">' + fmt(r.Jm * 1e4) + '</td><td class="num">' + fmt(r.ratio) + '</td>' +
+      '<td class="num">' + (isFinite(r.over) ? fmt(r.over) : '—') + '</td>' +
+      '<td>' + tag + '</td><td style="color:#5d6b7a;font-size:11.5px">' + (why.length ? why.join('、') : (r.ideal ? '惯量比 ≤ 5，过载在目标内' : '惯量比与过载均在目标内')) + '</td></tr>';
+  }).join('');
+  const mx = rec.ratioMax || 15, ot = rec.overTarget || 2;
+  let hint = '<b>机型库＝汇川 MS1 系列（取自 MS1 选型手册，' + MS1.length + ' 个机型）</b>，额定转矩与转子惯量按手册取值，惯量按所选抱闸形式取非抱闸/抱闸值。' +
+    '综合推荐规则：转速、连续转矩、峰值转矩（硬上限 2.5 倍）都满足，且<b>惯量比 ≤ ' + fmt(mx) +
+    '、过载倍数 ≤ ' + fmt(ot) + '</b>，取其中最小功率为首选；仅满足硬上限、过载贴 2.5 倍的规格标为“最低要求”。';
+  if (rec.minOk && rec.best && rec.minOk !== rec.best) {
+    hint += ' 本工况最低可用是 ' + (rec.minOk.m.p < 1 ? (rec.minOk.m.p * 1000).toFixed(0) + 'W' : rec.minOk.m.p + 'kW') +
+      '（' + rec.minOk.m.m + '，过载 ' + fmt(rec.minOk.over) + ' 倍），综合首选为 ' +
+      (rec.best.m.p < 1 ? (rec.best.m.p * 1000).toFixed(0) + 'W' : rec.best.m.p + 'kW') + '（' + rec.best.m.m +
+      '，过载 ' + fmt(rec.best.over) + ' 倍、惯量比 ' + fmt(rec.best.ratio) + '）。';
+  }
+  if (rec.best && !rec.best.balanced) {
+    hint += ' <b>本工况没有规格能同时满足两项目标</b>，表中“勉强合格”只满足 2.5 倍硬上限，建议加大减速比 i、延长定位时间 t，或放宽过载/惯量比目标。';
+  }
+  return '<p class="rec-hint">' + hint + '</p>' +
+    '<div class="table-wrap"><table><thead><tr><th>MS1 型号</th><th>功率</th><th style="text-align:right">额定转速 rpm</th>' +
+    '<th style="text-align:right">额定转矩 N·m</th><th style="text-align:right">转子惯量 kg·cm²</th>' +
+    '<th style="text-align:right">惯量比</th><th style="text-align:right">过载×</th><th>判定</th><th style="width:22%">说明</th></tr></thead><tbody>' + rows + '</tbody></table></div>';
+}
+
+/* 电机额定转速校核：把额定转速与用率、输出侧允许转速写进明细与结论 */
+function withSpeedCheck(res, mod, vals){
+  const NR = vals.Nrated;
+  if (!mod.motor || !(NR > 0) || !isFinite(res.NM)) return res;
+  const use = res.NM / NR;
+  const iNow = vals.i > 0 ? vals.i : 1;
+  const nOut = NR / iNow;
+  const rows = [
+    { name: '电机额定转速', sym: 'NR', formula: '按电机样本填写（选电机库自动回填）', value: fmt(NR), unit: 'rpm', sub: '额定转速' },
+    { name: '转速使用率', sym: 'NM/NR', formula: 'NM / NR × 100%', value: (use * 100).toFixed(1), unit: '%',
+      sub: fmt(res.NM) + ' / ' + fmt(NR) },
+    { name: '减速机输出侧允许最高转速', sym: 'N允', formula: 'N允 = NR / i', value: fmt(nOut), unit: 'rpm',
+      sub: fmt(NR) + ' / ' + fmt(iNow) }
+  ];
+  let at = res.detail.findIndex(d => d.sym === 'NM');
+  if (at < 0) at = res.detail.length - 1;
+  res.detail.splice(at + 1, 0, ...rows);
+
+  const chk = use <= 1
+    ? { state: 'ok',
+        title: '转速校核：电机转速 ' + fmt(res.NM) + ' rpm ≤ 额定 ' + fmt(NR) + ' rpm（用 ' + (use * 100).toFixed(0) + '%）',
+        note: '减速机输出侧允许最高 ' + fmt(nOut) + ' rpm，当前输出转速 ' + fmt(res.NM / iNow) + ' rpm' }
+    : { state: 'bad',
+        title: '电机转速 ' + fmt(res.NM) + ' rpm 超过额定 ' + fmt(NR) + ' rpm',
+        note: '建议减速比 i ≥ ' + fmt(Math.ceil(iNow * use * 10) / 10) + '（当前 ' + fmt(iNow) + '），或延长定位时间 / 降低运行速度' };
+  const ci = res.checks.findIndex(c => /惯量比/.test(c.title) || /负载转矩/.test(c.title));
+  if (ci >= 0) res.checks.splice(ci + 1, 0, chk);
+  else res.checks.unshift(chk);
+  return res;
+}
+
+/* 惯量比允许上限：按用户设定重算推荐与结论（伺服 15 / 步进 5，可自定义） */
+function withRatioLimit(res, mod, vals){
+  if (!mod.motor || !res.rec || !isFinite(res.ratio)) return res;
+  const lim = vals.ratioMax > 0 ? vals.ratioMax : 15;
+  const Jsum = res.Jsum || res.Jload * Math.pow(vals.i > 0 ? vals.i : 1, 2);
+  const overT = vals.overTarget > 0 ? vals.overTarget : OVERLOAD;
+  const rec = recommendMotors({ TM: res.TM, TL: res.TL || 0, NM: res.NM, Jload: res.Jload, ratioMax: lim, overTarget: overT, brake: vals.Jbrake === 'b' });
+  res.rec = rec;
+
+  const it = inertiaText(res.ratio, lim);
+  res.metrics.forEach(m => {
+    if (/惯量比/.test(m.k)) m.tone = it.state === 'ok' ? '' : (it.state === 'warn' ? 'warn' : 'bad');
+  });
+
+  const ci = res.checks.findIndex(c => /惯量比/.test(c.title));
+  const chk = {
+    state: it.state, title: it.text,
+    note: '折算惯量比 = ' + fmt(res.Jload) + ' / ' + fmt(res.Jm) + '（电机惯量），允许上限 ' + fmt(lim) +
+      (it.state === 'warn' ? '（在限内，响应略慢）' :
+       (it.state === 'bad' ? '；需减速比 i ≥ ' + fmt(reducerHint(Jsum, res.Jm, lim)) : '')
+      )
+  };
+  if (ci >= 0) res.checks[ci] = chk;
+
+  const ri = res.checks.findIndex(c => /推荐电机|电机库|无直接匹配/.test(c.title));
+  let recChk;
+  if (rec.best) {
+    const over = res.TM / rec.best.Tr;                       /* 过载倍数（峰值 ÷ 额定） */
+    const pPeak = res.TM * res.NM / 9550;                    /* 峰值瞬时功率 */
+    const pCap = OVERLOAD * rec.best.m.p / 1000;             /* 该电机按 2.5 倍过载的瞬时功率上限 */
+    const tight = rec.minOk && rec.minOk !== rec.best;
+    const fallback = !rec.best.balanced;
+    recChk = {
+      state: fallback ? 'warn' : 'ok',
+      title: (fallback ? '推荐电机（勉强合格）：' : '推荐电机（综合）：') + rec.best.m.p + 'W（额定 ' + fmt(rec.best.Tr) + ' N·m / ' + rec.best.m.n + ' rpm）',
+      note: '惯量比 ' + fmt(rec.best.ratio) + ' ≤ 上限 ' + fmt(lim) + '；过载 ' + over.toFixed(2) + ' 倍 ' +
+        (fallback ? '＞ 目标 ' + fmt(overT) + '（仅满足 2.5 倍硬上限，建议加大 i / 延长 t / 放宽目标）' : '≤ 目标 ' + fmt(overT)) +
+        '；峰值功率 ' + fmt(pPeak) + ' kW ≤ 过载能力 ' + fmt(pCap) + ' kW' +
+        (tight ? '。最低可用为 ' + rec.minOk.m.p + 'W（过载 ' + fmt(rec.minOk.over) + ' 倍）' : '')
+    };
+  } else {
+    recChk = {
+      state: 'bad',
+      title: '电机库无规格满足当前上限（' + fmt(lim) + ' 倍），需加大减速比 i',
+      note: '可加大 i（按上限 ' + fmt(lim) + ' 需 i ≥ ' + fmt(reducerHint(Jsum, res.Jm, lim)) + '），或放宽上限'
+    };
+  }
+  if (ri >= 0) res.checks[ri] = recChk;
+
+  /* 所需功率：明确区分“峰值（短时过载）”与“连续（额定）” */
+  const pi = res.checks.findIndex(c => /所需功率/.test(c.title));
+  if (pi >= 0) {
+    const pPeak = res.TM * res.NM / 9550;
+    const pCont = (res.TL || 0) * res.NM / 9550;
+    res.checks[pi] = {
+      state: 'ok',
+      title: '所需功率：峰值（短时）≈ ' + fmt(pPeak) + ' kW，连续 ≈ ' + fmt(pCont) + ' kW',
+      note: '峰值功率 = TM·NM/9550，由加速瞬间的转矩与转速同时取得，靠电机短时过载（≤ 2.5 倍）承担；' +
+        '连续功率 = TL·NM/9550，才是电机额定功率要长期承担的部分。选型看“峰值 ≤ 2.5×额定转矩”，不是峰值功率直接等于电机功率。'
+    };
+  }
+  /* 所需转矩：总扭矩 = 负载折算转矩 + 加速转矩，再乘安全系数；紧随“所需功率”之后 */
+  const miw = res.checks.findIndex(c => /所需功率/.test(c.title));
+  if (isFinite(res.TM)) {
+    const tmRow = res.detail.find(d => d.sym === 'TM');
+    const tsRow = res.detail.find(d => d.sym === 'TS');
+    let tForm = tmRow ? tmRow.formula.replace(/^[^=]*=\s*/, '') : '(TLM + TS)·S';
+    const tCore = tForm.replace(/（[^）]*）/g, '').trim();
+    const tRem = (tForm.match(/（[^）]*）/g) || []).join('').replace(/(（|）)/g, '');
+    const S = vals.S > 0 ? vals.S : (res.TS > 0 && isFinite(res.TS) ? res.TM / (res.TS + (res.TL || 0)) : '');
+    const hasTS = !!tsRow && isFinite(res.TS);
+    const loadSym = /TLM/.test(tCore) ? 'TLM' : 'TL';            /* 该模块用的是电机轴折算转矩还是负载轴转矩 */
+    const total = (S !== '' && S > 0) ? res.TM / S : res.TM;     /* 不乘安全系数的总扭矩 */
+    const tlm = hasTS ? total - res.TS : total;                  /* 负载项折算值 */
+    const tShow = Math.abs(tlm) < 1e-3 ? 0 : tlm;                /* 抵消舍入误差，不用 0.0005 这种数 */
+    const subTotal = hasTS
+      ? loadSym + ' = ' + fmt(tShow) + '、TS = ' + fmt(res.TS) + ' → T总 = ' + fmt(total)
+      : loadSym + ' = ' + fmt(total) + ' → T总 = ' + fmt(total);
+    /* 设备侧（减速机输出端）所需扭矩：把电机轴转矩按 i、ηG 折回负载轴 */
+    const iNow = vals.i > 0 ? vals.i : 1;
+    const etaNow = vals.etaG > 0 ? vals.etaG : 1;
+    const tOut = res.TM * iNow * etaNow;
+    const hasGear = iNow > 1.0001;
+    res.checks.splice(miw >= 0 ? miw + 1 : res.checks.length, 0, {
+      state: 'ok',
+      title: '所需转矩：总扭矩 T总 = ' + (hasTS ? loadSym + ' + TS' : loadSym) + ' = ' + fmt(total) + ' N·m，' +
+        (S !== '' ? '× 安全系数 S = ' + fmt(S) + ' → 必须转矩 TM = ' + fmt(res.TM) + ' N·m' : '必须转矩 TM = ' + fmt(res.TM) + ' N·m'),
+      note: '计算式（取自明细表）：' + (hasTS ? '加速转矩 ' + tsRow.formula + '、' : '') +
+        '总扭矩 T总 = ' + (hasTS ? loadSym + ' + TS' : loadSym) + '、必须转矩 TM = ' + tCore + (tRem ? '（' + tRem + '）' : '') +
+        '。代入 ' + subTotal + ' N·m' + (S !== '' ? '；再乘 S = ' + fmt(S) + ' 得 TM = ' + fmt(res.TM) : ' 得 TM = ' + fmt(res.TM)) +
+        ' N·m（这是<b>电机轴/输入侧</b>的数值，选型用它与 2.5×额定比）。' +
+        (hasGear ? '<br>设备侧所需扭矩：T设备 = TM × i × ηG = ' + fmt(res.TM) + ' × ' + fmt(iNow) + ' × ' + fmt(etaNow) +
+          ' = <b>' + fmt(tOut) + ' N·m</b>，即减速机输出端（设备/负载轴）实际要承担的扭矩，用来核对分度盘、联轴器、减速机输出端的承载；' +
+          '不含安全系数时为 ' + fmt(total * iNow * etaNow) + ' N·m。' : '') +
+        ' 连续运转只需 ' + loadSym + ' ≤ 额定、加速瞬间 TM ≤ 2.5×额定。'
+    });
+  }
+  return res;
+}
+
+function currentRes(){
+  const mod = MODULES.find(m => m.id === state.cur);
+  if (!mod) return null;
+  const vals = state.vals[mod.id];
+  return { mod, res: withRatioLimit(withSpeedCheck(mod.compute(vals), mod, vals), mod, vals) };
+}
+
+function updateResults(){
+  const cur = currentRes();
+  if (!cur) return;
+  const { mod, res } = cur;
+  $('#resResult').innerHTML = resultHTML(res, mod);
+  $('#detailBody').innerHTML = detailHTML(res);
+  const mn = document.getElementById('massNote');
+  if (mn) mn.outerHTML = massNoteHTML(state.vals.indexT);
+  const ro = document.querySelector('[data-auto="MT"]');
+  if (ro) ro.textContent = fmt(geoTableMass(state.vals.indexT));
+  const mc = $('#motorCard');
+  if (mc) mc.innerHTML = res.extraHTML ? res.extraHTML
+    : (res.rec ? motorTableHTML(res.rec) : '<p style="color:#5d6b7a;font-size:12.5px;margin:0">该模块按推力校核，不使用旋转电机库。</p>');
+  const badge = $('#calcStamp');
+  if (badge) badge.textContent = '实时计算 · ' + new Date().toLocaleTimeString('zh-CN', { hour12: false });
+  const ef = document.getElementById('calcSelFig');
+  if (ef && state.cur === 'calcSel') ef.innerHTML = calcSelSVG(state.vals.calcSel, res);
+}
+
+/* ============ 渲染各页 ============ */
+function renderModule(id){
+  const mod = MODULES.find(m => m.id === id);
+  state.cur = id;
+  const selFig = mod.id === 'calcSel'
+    ? '<div class="card"><div class="card-head"><div class="card-title">示意图<span>传动链</span></div>' +
+      '<div class="card-note">电机 → 链轮 Z1/Z2 → ' + (state.vals[id].mode === 'hold' ? '卷筒 D' : '滚筒 D') + ' → 工件 W</div></div>' +
+      '<div id="calcSelFig">' + calcSelSVG(state.vals[id]) + '</div></div>'
+    : '';
+  view.innerHTML = selFig +
+    '<div class="grid2">' +
+      '<div class="card">' +
+        '<div class="card-head"><div class="card-title">输入参数<span>' + mod.tag + '</span></div>' +
+        '<div class="card-note" id="calcStamp">实时计算</div></div>' +
+        paramsHTML(mod) + motorSelectHTML(mod) +
+      '</div>' +
+      '<div class="card">' +
+        '<div class="card-head"><div class="card-title">计算结果</div><div class="card-note">' +
+        (mod.id === 'calcSel' ? 'P = T3·9.8·N2 / 9550' : 'T =（TL + TS）× S') + '</div></div>' +
+        '<div id="resResult"></div>' +
+      '</div>' +
+    '</div>' +
+    '<div class="card">' +
+      '<div class="card-head"><div class="card-title">计算明细<span>过程可追溯</span></div></div>' +
+      '<div id="detailBody"></div>' +
+    '</div>' +
+    '<div class="card" id="motorCardWrap">' +
+      '<div class="card-head"><div class="card-title">' + (mod.id === 'calcSel' ? '按功率与速比选型' : '电机预选与校核') +
+      '<span>' + (mod.id === 'calcSel' ? '按手册示例口径算出的 P 与 i 匹配汇川 MS1 机型库' :
+        '机型库＝汇川 MS1 系列，额定转矩 / 转子惯量 / 额定转速取自 MS1 选型手册；按峰值 ≤ 2.5 倍额定、惯量比 ≤ 上限筛选') +
+      '</span></div>' +
+      '<div class="card-note">' + (mod.id === 'calcSel' ? 'P：输出功率；i：所需减速比' : '伺服惯量比 ≤ 15（步进 ≤ 5），上限可调') + '</div></div>' +
+      '<div id="motorCard"></div>' +
+    '</div>';
+
+  const sel = $('#motorSelect');
+  if (sel) {
+    sel.addEventListener('change', () => {
+      const k = parseInt(sel.value, 10);
+      if (k < 0) return;
+      const m = MS1_CATALOG[k];
+      if (!m) return;
+      const vals = state.vals[mod.id];
+      const useBrake = vals.Jbrake === 'b';
+      const jf = $('#view input[data-motorfill="J"]');
+      const jcm = useBrake ? m.jb : m.jn;
+      if (jf) { jf.value = fmt(jcm); vals.Jm = parseFloat(jf.value); }
+      const tf = $('#view input[data-motorfill="T"]');
+      if (tf) { tf.value = fmt(9550 * m.p / m.n); vals.Tm = parseFloat(tf.value); }
+      const nf = $('#view input[data-motorfill="N"]');
+      if (nf) { nf.value = m.n; vals.Nrated = m.n; }
+      saveState();
+      updateResults();
+    });
+  }
+  updateResults();
+}
+
+function renderInertia(){
+  state.cur = 'inertia';
+  const cards = SHAPES.map(s => {
+    const v = state.shapes[s.id];
+    const r = s.compute(v);
+    return '<div class="shape-card" data-shape="' + s.id + '">' +
+      '<h3>' + s.name + '</h3><p class="sc-sub">' + s.sub + '</p>' +
+      '<div class="grid-params" style="grid-template-columns:repeat(auto-fill,minmax(120px,1fr);gap:8px">' +
+        s.fields.map(f => fieldHTML({ id: 's_' + s.id + '_' + f.id, label: f.label, sym: '', unit: f.unit, step: 'any' }, v[f.id])).join('') +
+        (s.id !== 'line' && s.id !== 'direct' ? '<div class="field" style="grid-column:1/-1"><label>材质快选<b>ρ</b></label>' +
+          '<div class="inp"><select data-rho="' + s.id + '" style="flex:1;border:0;background:transparent;padding:5px 8px;font-size:12px;outline:none">' +
+          DENSITY_PRESET.filter(p => p.v !== null).map(p => '<option value="' + p.v + '"' + (p.v === v.rho ? ' selected' : '') + '>' + p.n + '</option>').join('') +
+          '<option value=""' + (DENSITY_PRESET.some(p => p.v === v.rho) ? '' : ' selected') + '>自定义（' + fmt(v.rho) + '）</option>' +
+          '</select></div></div>' : '') +
+      '</div>' +
+      '<div class="out">' +
+        '<div><b>' + fmt(r.m) + '<small>kg</small></b>质量 m</div>' +
+        '<div><b>' + fmt(r.J) + '<small>kg·cm²</small></b>惯量 J</div>' +
+        '<div><b>' + fmt(r.J / 1e4) + '<small>kg·m²</small></b>惯量 J</div>' +
+      '</div></div>';
+  }).join('');
+  view.innerHTML = '<div class="card"><div class="card-head"><div class="card-title">不同形状物体惯量计算' +
+    '<span>结果同时给出 kg·cm² 与 kg·m²，可直接填入选型模块的“负载惯量”</span></div></div>' +
+    '<div class="shape-grid">' + cards + '</div></div>' +
+    '<div class="card"><div class="card-head"><div class="card-title">常用密度参考</div></div>' +
+    '<div class="kv"><div><b>铁 / 钢</b>7900 / 7800 kg/m³</div><div><b>铝</b>2800 kg/m³</div>' +
+    '<div><b>黄铜</b>8500 kg/m³</div><div><b>尼龙</b>1100 kg/m³</div></div></div>';
+
+}
+
+function shapeHandler(e){
+  const t = e.target;
+  if (!t.dataset) return;
+  let sid = null, key = null;
+  if (t.dataset.fid) {
+    const parts = t.dataset.fid.split('_');
+    sid = parts[1]; key = parts[2];
+    state.shapes[sid][key] = parseFloat(t.value) || 0;
+  } else if (t.dataset.rho) {
+    sid = t.dataset.rho;
+    if (t.value !== '') state.shapes[sid].rho = parseFloat(t.value);
+    else return;
+  } else return;
+
+  const s = SHAPES.find(x => x.id === sid);
+  const r = s.compute(state.shapes[sid]);
+  const card = t.closest('.shape-card');
+  if (card) {
+    const outs = card.querySelectorAll('.out b');
+    if (outs.length === 3) {
+      outs[0].innerHTML = fmt(r.m) + '<small>kg</small>';
+      outs[1].innerHTML = fmt(r.J) + '<small>kg·cm²</small>';
+      outs[2].innerHTML = fmt(r.J / 1e4) + '<small>kg·m²</small>';
+    }
+  }
+  saveState();
+}
+
+function renderMotors(){
+  state.cur = 'motors';
+  const rows = MOTORS.map(m =>
+    '<tr><td class="mono">' + m.p + '</td><td class="num">' + m.n + '</td>' +
+    '<td class="num">' + fmt(motorTr(m)) + '</td><td class="num">' + fmt(m.j) + '</td>' +
+    '<td class="num">' + fmt(m.jb) + '</td><td class="num">' + fmt(motorTr(m) * OVERLOAD) + '</td></tr>').join('');
+  view.innerHTML =
+    '<div class="card"><div class="card-head"><div class="card-title">松下伺服参考参数' +
+      '<span>惯量取自原表“惯量计算”工作表；额定转矩按 P = T·N/9550 反算</span></div></div>' +
+      '<div class="table-wrap"><table><thead><tr><th>功率 W</th><th style="text-align:right">额定转速 rpm</th>' +
+      '<th style="text-align:right">额定转矩 N·m</th><th style="text-align:right">转子惯量 ×10⁻⁴ kg·m²</th>' +
+      '<th style="text-align:right">带刹车惯量 ×10⁻⁴ kg·m²</th><th style="text-align:right">2.5×额定转矩 N·m</th></tr></thead><tbody>' +
+      rows + '</tbody></table></div>' +
+      '<p style="font-size:11.5px;color:#5d6b7a;margin:10px 0 0">表中惯量为原表给出的参考值；实际选型请以当前样本（含减速机、抱闸）数据为准。</p></div>' +
+    '<div class="card"><div class="card-head"><div class="card-title">汇川 MS1 系列：功率 / 惯量对照' +
+      '<span>摘自《MS1 系列伺服电机选型手册》2021-02-24 第 2 章各机型规格页</span></div></div>' +
+      '<div class="table-wrap"><table><thead><tr><th>功率</th><th>系列</th><th>基座 mm</th><th>额定转速 rpm</th>' +
+      '<th style="text-align:right">额定转矩 N·m</th><th>型号</th>' +
+      '<th style="text-align:right">转子惯量 非抱闸 kg·cm²</th><th style="text-align:right">抱闸 kg·cm²</th></tr></thead><tbody>' +
+      MS1.map(m => '<tr><td class="mono">' + ms1PowerTxt(m) + '</td><td>' + ms1Series(m) + '</td>' +
+        '<td class="num">' + m.b + '</td>' +
+        '<td class="num">' + m.n + '</td><td class="num">' + fmt(m.Tr) + '</td>' +
+        '<td class="mono">' + m.m + '</td><td class="num">' + fmt(m.jn) + '</td>' +
+        '<td class="num">' + fmt(m.jb) + '</td></tr>').join('') +
+      '</tbody></table></div>' +
+      '<p style="font-size:11.5px;color:#5d6b7a;margin:10px 0 0">1 kg·cm² = 1×10⁻⁴ kg·m²；' +
+      '分度盘页“按功率取转子惯量”下拉即取自本表，选中后自动填入 JM。</p></div>' +
+    '<div class="card"><div class="card-head"><div class="card-title">反查：按需求筛选电机</div>' +
+      '<div class="card-note">输入必须转矩、负载转矩、转速与折算惯量</div></div>' +
+      '<div class="grid-params" id="mtInputs">' +
+        '<div class="field"><label>必须转矩 TM<b>TM</b></label><div class="inp"><input type="number" id="mtTM" value="2"><span class="unit">N·m</span></div></div>' +
+        '<div class="field"><label>负载转矩 TL<b>TL</b></label><div class="inp"><input type="number" id="mtTL" value="0.5"><span class="unit">N·m</span></div></div>' +
+        '<div class="field"><label>电机转速<b>NM</b></label><div class="inp"><input type="number" id="mtNM" value="1500"><span class="unit">rpm</span></div></div>' +
+        '<div class="field"><label>折算负载惯量<b>JLM</b></label><div class="inp"><input type="number" id="mtJ" value="0.0004" step="any"><span class="unit">kg·m²</span></div></div>' +
+      '</div>' +
+      '<div id="mtOut" style="margin-top:12px"></div></div>';
+
+  function run(){
+    const req = {
+      TM: parseFloat($('#mtTM').value) || 0,
+      TL: parseFloat($('#mtTL').value) || 0,
+      NM: parseFloat($('#mtNM').value) || 0,
+      Jload: parseFloat($('#mtJ').value) || 0
+    };
+    const rec = recommendMotors(req);
+    $('#mtOut').innerHTML = rec.best
+      ? '<div class="check"><div class="dot ok"></div><div class="c-body"><p>首选：<b>' + rec.best.m.p + ' W</b>（额定 ' + fmt(rec.best.Tr) + ' N·m，' + rec.best.m.n + ' rpm，惯量比 ' + fmt(rec.best.ratio) + '）</p><small>峰值校核 ' + fmt(req.TM) + ' ≤ ' + fmt(OVERLOAD * rec.best.Tr) + ' N·m</small></div></div>'
+        + motorTableHTML(rec)
+      : '<div class="check"><div class="dot bad"></div><div class="c-body"><p>无直接匹配的规格</p><small>建议加大减速比 i（按惯量比 5 计 i ≥ ' + fmt(Math.sqrt(req.Jload / (5 * (0.048 * 1e-4)))) + ' 起算，再按转矩复核），或降低加速度</small></div></div>' + motorTableHTML(rec);
+  }
+  ['mtTM', 'mtTL', 'mtNM', 'mtJ'].forEach(id => $('#' + id).addEventListener('input', run));
+  run();
+}
+
+function renderDoc(){
+  state.cur = 'doc';
+  view.innerHTML =
+    '<div class="card doc">' +
+    '<h2>一、软件用途</h2>' +
+    '<p>本软件按《ZPY-伺服选型计算V1.1公式》工作簿的 8 类计算模型实现，并新增 1 项按选型手册“选择计算示例”口径的减速比 / 扭矩 / 功率计算，共 9 项。输入机构参数与运行参数后，实时给出负载转矩、启动转矩、必须转矩、折算惯量、惯量比，并从电机库推荐规格。</p>' +
+    '<h2>二、计算主线</h2>' +
+    '<p>必须转矩 <code>T =（TL + TS）× S</code>：TL 为克服机构摩擦/重力的负载转矩，TS 为克服负载与转子惯量加速所需的启动转矩，S 为安全系数。惯量匹配按 <code>负载折算惯量 ÷ 电机转子惯量</code> 衡量：<b>伺服电机 ≤ 15 即可用（≤ 5 为高响应）</b>，<b>步进电机需 ≤ 5</b>；本软件的“惯量比允许上限”默认 15，可自行改为 5 做步进校核。</p>' +
+    '<h2>三、模块与原表对应</h2>' +
+    '<div class="kv">' +
+      '<div><b>01 丝杠水平 / 02 丝杠垂直</b>原表“丝杠水平运动”“丝杠垂直运动”工作表</div>' +
+      '<div><b>03 皮带轮间歇 / 04 连续</b>原表“皮带轮间歇运动”“皮带轮连续运动”工作表</div>' +
+      '<div><b>05 分度盘</b>原表“分度盘”工作表；转盘形式扩展为三种：圆盘 <code>π·ρ·LT·DT²/4</code>、长方形 <code>ρ·LB·WB·HB</code>、圆柱体（横放）<code>π·ρ·HC·DC²/4</code>，惯量分别按 <code>π·ρ·LT·DT⁴/32</code>、<code>m·(LB²+WB²)/12</code>、<code>m·(DC²/16+HC²/12)</code> 计算</div>' +
+      '<div><b>08 选型计算（减速比/扭矩/功率）</b>按选型手册“选择计算示例”页口径：<code>N1 = V/(D·π)</code> → <code>N2 = N1·(Z2/Z1)</code> → <code>i = n/N2</code>；<code>T1 =（μ·W·D/2）/η1</code> → <code>T2 = T1·(Z1/Z2)/η2</code> → 按负荷等级与每日使用时间查 <code>K</code> → <code>T3 = T2·K</code>；<code>P = T3·9.8·N2/9550</code>（kW）。K 表：均一负荷 0.80/0.90/1.00/1.25，中冲击 0.90/1.00/1.25/1.50，冲击 1.00/1.25/1.50/1.75（对应 0.5 / 2 / 8–10 / 10–24 hr）</div>' +
+      '<div><b>10 电机库</b>松下参考数据与原表一致；另附汇川 MS1 系列 30 个机型的功率 / 额定转矩 / 转子惯量对照，分度盘页可直接按功率取惯量</div>' +
+      '<div><b>06 直线电机</b>原表“直线电机选型”工作表</div>' +
+      '<div><b>07 惯量→转矩换算</b>原表“惯量转矩换算”工作表</div>' +
+      '<div><b>惯量计算（6 种形状）</b>原表“惯量计算”工作表</div>' +
+      '<div><b>电机库</b>原表“惯量计算”中松下 MHMF/MSMF 参考惯量与额定转速</div>' +
+      '<div><b>概述 / 电机常识</b>原表“概述”“电机常识”工作表的说明内容</div>' +
+    '</div>' +
+    '<h2>四、与原表的差异（均为修正，不改变计算口径）</h2>' +
+    '<ul>' +
+      '<li>π 取精确值（原表用 3.1416），结果差异小于 0.01%。</li>' +
+      '<li>长度统一以 mm 输入、内部换算为 m；惯量以 kg·cm² 输入、内部换算为 kg·m²。</li>' +
+      '<li>原表“分度盘”厚度单元格为空值（显示为“.”），导致该表结果为 #VALUE!；本软件给出默认厚度并要求填写。</li>' +
+      '<li>分度盘模块的工作台（分度盘）质量 MT 为只读显示，按形状几何尺寸 × 密度实时算出（π·ρ·LT·DT²/4），不再手填；工作物按几何尺寸 × 密度算单件质量与自转惯量，<b>不再提供“工作物单件质量”手填框</b>（与直径、厚度重复）。<b>转盘为圆盘时，工件与台面同直径、同厚度、同密度</b>，“工作物形式 / 工作物直径 / 工作物厚度 / 工作物材质密度”四项不再出现，只填工作物数量 n 与中心至工作物中心距离 l（mm，工件重心到回转轴的偏心距；n=0 即不计工件）；工作物总惯量 JW = n·(JW1 + mw·l²)，l 以 m 代入。转盘为长方形 / 圆柱体时，工作物可单独选圆盘 / 长方形 / 圆柱体并按各自尺寸与 ρw 计算。</li>' +
+      '<li>各旋转电机模块新增“电机额定转速 NR”（从电机库选择时自动回填），并做转速校核：给出转速使用率、减速机输出侧允许最高转速，超速时提示所需最小减速比。本软件按电机 ji 减速比 i 与最高转速校核，原表未做此校核。</li>' +
+      '<li>丝杠模块的减速比 i 在原表只用于校核惯量比，本软件同时把转矩、转速、惯量折算到电机轴；i = 1（直连）时与原表完全一致。</li>' +
+      '<li>新增电机推荐：两把尺子同时校核——<b>惯量比 ≤ 允许上限</b>（默认 15，步进 5）＋<b>过载倍数 ≤ 目标</b>（默认 2 倍，2.5 倍为硬上限）；满足两项的最小功率为“首选”，仅满足 2.5 倍硬上限的规格标为“最低要求”。</li>' +
+      '<li>功率区分“峰值（短时）”与“连续”：峰值功率 = TM·NM/9550 由加速瞬间转矩与转速同时取得，靠电机 2~3 倍短时过载承担；连续功率 = TL·NM/9550 才是额定功率要长期承担的部分。因此出现“峰值功率 1.7 kW 却推荐 750W 电机”并不矛盾：750W 对应 2.5 倍过载功率约 1.875 kW，只要过载倍数 ≤ 2.5 即合格。</li>' +
+    '</ul>' +
+    '<h2>五、使用建议</h2>' +
+    '<ul>' +
+      '<li>安全系数 S：一般机构取 2，垂直/重力负载或冲击工况取 2.5 及以上。</li>' +
+      '<li>惯量比超过上限（伺服默认 15，步进 5）时优先加减速机：按上限反算所需减速比，再复核电机侧转矩与转速。</li>' +
+      '<li>皮带轮连续运动按原表只校核负载转矩，启动转矩忽略；若频繁启停仍建议按间歇工况复核。</li>' +
+      '<li>直线电机模块以“连续推力 + 峰值推力 + 反算加速时间”三项校核，预选型号的推力参数需按样本填写。</li>' +
+      '<li>所有结果均为初选值，最终须结合电机样本的转矩-转速曲线、过载能力、抱闸与安装尺寸复核。</li>' +
+    '</ul>' +
+    '<h2>六、数据与版本</h2>' +
+    '<p>版本 V2.0（在 V1.1 基础上补充“负载转矩参考”“电机常识”两页；对应原表 Release 说明：启动转矩计算已引入机械效率）。参数修改自动保存在本机浏览器，换机或清理浏览器数据后需重新输入。</p>' +
+    '</div>';
+}
+
+/* ============ 负载转矩参考（原表“负载转矩计算”工作表） ============ */
+function renderLoadTorque(){
+  state.cur = 'loadtorque';
+  view.innerHTML =
+    '<div class="card doc">' +
+    '<h2>一、滚珠丝杠驱动</h2>' +
+    '<p>轴向负载 <code>F = FA + m·g·(sinα + μ·cosα)</code>，其中 FA 为外力、m 为工作物与工作台总质量、μ 为滑动面摩擦系数、α 为倾斜角度。</p>' +
+    '<p>负载转矩 <code>TL = F·PB / (2π·η) + μ0·F0·PB / (2π)</code></p>' +
+    '<ul>' +
+      '<li>PB：滚珠丝杠螺距（m/rev）</li>' +
+      '<li>η：机械效率（一般 0.85～0.95）</li>' +
+      '<li>F0：预压螺帽的预负载（≈ F / 3）</li>' +
+      '<li>μ0：预压螺帽的内部摩擦系数（0.1～0.3）</li>' +
+      '<li>i：机构减速比；折算到电机轴时再除以 i</li>' +
+    '</ul>' +
+    '<h2>二、滑轮驱动</h2>' +
+    '<p>负载转矩 <code>TL = F·D / (2·η)</code></p>' +
+    '<p>D 为终段滑轮直径（m），F 为轴方向负载，η 为机械效率。</p>' +
+    '<h2>三、金属线 / 皮带 / 齿轮齿条驱动</h2>' +
+    '<p>负载转矩 <code>TL = F·D / (2·η)</code></p>' +
+    '<p>D 为滑轮直径（金属线 / 皮带）或齿轮 / 齿条节圆直径，F 为轴方向负载。</p>' +
+    '<h2>四、实际测试计算</h2>' +
+    '<p>用弹簧秤实测主轴开始运动时的力 FB，负载转矩 <code>TL = FB·D / 2</code>。</p>' +
+    '<p>FB = 弹簧秤值（kg × g [m/s²]），D 为作用轮直径（m）。该方法在机构已装配、理论参数难以准确取值时最可靠。</p>' +
+    '</div>';
+}
+
+/* ============ 电机常识（原表“电机常识”工作表） ============ */
+function renderMotorInfo(){
+  state.cur = 'motorinfo';
+  view.innerHTML =
+    '<div class="card doc">' +
+    '<h2>一、电机温升</h2>' +
+    '<p>电机温度指各部分实际发热温度，过高会使绝缘老化、缩短寿命甚至烧毁。温升为电机温度高出周围环境温度的数值：</p>' +
+    '<p style="text-align:center"><code>θ = T2 − T1</code></p>' +
+    '<ul>' +
+      '<li>θ：温升</li>' +
+      '<li>T1：实际冷却状态下绕组温度（即环境温度）</li>' +
+      '<li>T2：发热状态下绕组温度</li>' +
+    '</ul>' +
+    '<h2>二、电机功率</h2>' +
+    '<p>选择电机的一般原则：</p>' +
+    '<ul>' +
+      '<li>根据电源电压、使用条件、拖动对象选择，电源电压须与电机额定电压相符；</li>' +
+      '<li>根据安装地点和工作环境选择不同型式的电机；</li>' +
+      '<li>根据容量、效率、功率因数、转速选择——容量过小会长期过载、影响寿命甚至烧毁，容量过大则功率因数低、输出不能充分利用。</li>' +
+    '</ul>' +
+    '<p>恒定负载下功率计算：</p>' +
+    '<p style="text-align:center"><code>P = P1 / (η1 · η2)</code></p>' +
+    '<ul>' +
+      '<li>P：电机功率（kW）</li>' +
+      '<li>P1：生产机械功率（kW）</li>' +
+      '<li>η1：生产机械本身效率</li>' +
+      '<li>η2：电机效率</li>' +
+    '</ul>' +
+    '<p>算出的功率不一定与产品规格相同，所选电机的额定功率应等于或稍大于计算所得功率。</p>' +
+    '</div>';
+}
+
+/* ============ 公式与校核口径（公式总表，可打印） ============ */
+const CRITERIA = [
+  ['转矩（加速瞬间）', 'TM ≤ 2.5 × 电机额定转矩', '2.5 倍为硬上限；预选“首选”按过载 ≤ 目标倍数（默认 2）'],
+  ['转矩（长期连续）', 'TLM ≤ 电机额定转矩', '连续运转部分，不能靠过载承担'],
+  ['惯量比', 'JLM / JM ≤ 允许上限', '伺服默认 15（≤5 为高响应），步进需 ≤ 5；超限优先加减速机'],
+  ['电机转速', 'NM ≤ NR', '另校核减速机输出侧：N ≤ NR / i'],
+  ['功率', '峰值 P = TM·NM/9550；连续 P = TLM·NM/9550', '峰值靠短时过载，选型看转矩倍数而不是峰值功率'],
+  ['直线电机推力', 'Fs ≤ 连续推力；Fp ≤ 峰值推力', '并按峰值推力反算加速时间是否满足'],
+  ['选型计算（减速电机）', 'T3 / i ≤ 机型额定转矩；P ≤ 机型额定功率', 'T3 为减速机输出侧扭矩，折算到电机轴要除以 i']
+];
+
+function renderFormulas(){
+  state.cur = 'formulas';
+  const crit = '<div class="card doc"><h2>一、通用校核判据</h2>' +
+    '<div class="table-wrap"><table><thead><tr><th>校核项</th><th>判据</th><th>说明</th></tr></thead><tbody>' +
+    CRITERIA.map(r => '<tr><td>' + r[0] + '</td><td class="mono" style="font-size:11.5px">' + r[1] + '</td><td style="font-size:11.5px">' + r[2] + '</td></tr>').join('') +
+    '</tbody></table></div>' +
+    '<p>下表为各模块“计算明细”中的全部公式，与页面上实时计算所用的是同一份代码；改动输入后数值变、公式不变。</p></div>';
+
+  const secs = MODULES.filter(m => m.compute).map(m => {
+    let res = null;
+    try { res = m.compute(state.vals[m.id]); } catch (e) { res = null; }
+    const rows = res && res.detail ? res.detail.map(d =>
+      '<tr><td>' + d.name + '</td><td class="mono">' + d.sym + '</td>' +
+      '<td class="mono" style="font-size:11.5px">' + d.formula + '</td><td>' + (d.unit || '—') + '</td></tr>').join('') : '<tr><td colspan="4">参数不足</td></tr>';
+    return '<div class="card doc" style="margin-bottom:12px">' +
+      '<h2>' + m.idx + '　' + m.name + '</h2>' +
+      '<div class="table-wrap"><table><thead><tr><th>项目</th><th>符号</th><th>公式</th><th>单位</th></tr></thead><tbody>' +
+      rows + '</tbody></table></div></div>';
+  }).join('');
+
+  view.innerHTML = crit + secs;
+}
+
+/* ============ 导航 ============ */
+function buildNav(){
+  const groups = [
+    { label: '选型计算', items: MODULES.map(m => ({ id: m.id, name: m.navName || m.name, idx: m.idx })) },
+    { label: '计算工具', items: [{ id: 'inertia', name: '惯量计算', idx: '09' }, { id: 'motors', name: '电机库 / 反查', idx: '10' }] },
+    { label: '参考', items: [{ id: 'loadtorque', name: '负载转矩参考', idx: '··' }, { id: 'motorinfo', name: '电机常识', idx: '··' }] },
+    { label: '帮助', items: [{ id: 'formulas', name: '公式与校核口径', idx: '··' }, { id: 'doc', name: '使用说明', idx: '··' }] }
+  ];
+  $('#nav').innerHTML = groups.map(g =>
+    '<div class="nav-group"><div class="nav-label">' + g.label + '</div>' +
+    g.items.map(it => '<div class="nav-item" data-page="' + it.id + '"><span class="idx">' + it.idx + '</span>' + it.name + '</div>').join('') +
+    '</div>').join('');
+
+  $('#nav').addEventListener('click', e => {
+    const item = e.target.closest('.nav-item');
+    if (!item) return;
+    go(item.dataset.page);
+  });
+}
+
+function go(page){
+  if (!page) page = 'screwH';
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.toggle('active', n.dataset.page === page));
+  if (location.hash !== '#' + page) {
+    try { history.replaceState(null, '', '#' + page); } catch (e) { }
+  }
+  const mod = MODULES.find(m => m.id === page);
+  if (mod) {
+    $('#pageTitle').textContent = mod.name;
+    $('#pageDesc').textContent = mod.desc;
+    renderModule(page);
+  } else if (page === 'inertia') {
+    $('#pageTitle').textContent = '惯量计算';
+    $('#pageDesc').textContent = '六种常见形状绕指定轴的转动惯量，含平行轴定理修正';
+    renderInertia();
+  } else if (page === 'motors') {
+    $('#pageTitle').textContent = '电机库 / 反查';
+    $('#pageDesc').textContent = '松下伺服参考惯量与额定转矩，按需求反查可用规格';
+    renderMotors();
+  } else if (page === 'formulas') {
+    $('#pageTitle').textContent = '公式与校核口径';
+    $('#pageDesc').textContent = '全部计算公式与校核判据：转矩、惯量比、转速、功率、推力、减速电机选型';
+    renderFormulas();
+  } else if (page === 'loadtorque') {
+    $('#pageTitle').textContent = '负载转矩参考';
+    $('#pageDesc').textContent = '滚珠丝杠、滑轮、金属线/皮带/齿轮齿条、实际测试四种驱动机构的负载转矩公式';
+    renderLoadTorque();
+  } else if (page === 'motorinfo') {
+    $('#pageTitle').textContent = '电机常识';
+    $('#pageDesc').textContent = '电机温升与功率计算';
+    renderMotorInfo();
+  } else {
+    $('#pageTitle').textContent = '使用说明';
+    $('#pageDesc').textContent = '用途、计算主线、与原表的对应关系及差异说明';
+    renderDoc();
+  }
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+/* ============ 事件 ============ */
+view.addEventListener('input', e => {
+  const t = e.target;
+  if (state.cur === 'inertia') { if (t.dataset && (t.dataset.fid || t.dataset.rho)) shapeHandler(e); return; }
+  if (!t.dataset || !t.dataset.fid) return;
+  const mod = MODULES.find(m => m.id === state.cur);
+  if (!mod) return;
+  const fid = t.dataset.fid;
+  const fdef = mod.fields.find(f => f.id === fid);
+  state.vals[mod.id][fid] = (fdef && fdef.type === 'select') ? t.value : (parseFloat(t.value) || 0);
+  saveState();
+  updateResults();
+  /* 分度盘：改几何尺寸后示意图与质量说明卡跟着刷新，避免图上还写着旧尺寸 */
+  if (mod.id === 'indexT' && /^(DT|LT|LB|WB|HB|DC|HC|DW|LW|WL|WW|WH|rho|rhoW)$/.test(fid)) {
+    const vt = state.vals.indexT;
+    const elT = document.getElementById('svgTable');
+    if (elT) elT.innerHTML = indexShapeSVG(vt);
+    const elW = document.getElementById('svgWork');
+    if (elW) elW.innerHTML = workShapeSVG(vt);
+    const elN = document.getElementById('massNote');
+    if (elN) elN.outerHTML = massNoteHTML(vt);
+  }
+});
+
+view.addEventListener('change', e => {
+  const t = e.target;
+  if (state.cur === 'inertia' && t.dataset && t.dataset.rho) { shapeHandler(e); return; }
+  if (!t.dataset || !t.dataset.fid) return;
+  const mod = MODULES.find(m => m.id === state.cur);
+  if (!mod) return;
+  const fdef = mod.fields.find(f => f.id === t.dataset.fid);
+  if (fdef && fdef.type === 'select') {
+    const prevVal = state.vals[mod.id][fdef.id];
+    state.vals[mod.id][fdef.id] = t.value;
+    if (mod.id === 'indexT' && fdef.id === 'shape') syncWorkShape(state.vals.indexT, prevVal, t.value);
+    if (mod.id === 'indexT' && fdef.id === 'wshape') state.vals.indexT.wAuto = false;
+    if (mod.id === 'indexT' && (fdef.id === 'Jsrc' || fdef.id === 'Jbrake')) applyMS1(state.vals.indexT);
+    saveState();
+    renderModule(mod.id);   /* 切换形状后要重画示意图与几何输入项 */
+  }
+});
+
+/* 点击分度盘形式小卡：切换形状 */
+view.addEventListener('click', e => {
+  const t = e.target.closest ? e.target.closest('.idx-shape') : null;
+  if (!t || state.cur !== 'indexT') return;
+  const sp = t.dataset.shape;
+  if (!sp) return;
+  const prev = state.vals.indexT.shape;
+  state.vals.indexT.shape = sp;
+  syncWorkShape(state.vals.indexT, prev, sp);
+  saveState();
+  renderModule('indexT');
+});
+
+$('#btnPrint').addEventListener('click', () => window.print());
+
+$('#btnReset').addEventListener('click', () => {
+  if (state.cur === 'inertia') {
+    SHAPES.forEach(s => state.shapes[s.id] = Object.assign({}, s.defs));
+    renderInertia();
+  } else {
+    const mod = MODULES.find(m => m.id === state.cur);
+    if (!mod) return;
+    mod.fields.forEach(f => state.vals[mod.id][f.id] = f.def);
+    renderModule(state.cur);
+  }
+  saveState();
+});
+
+function currentDocText(){
+  const cur = currentRes();
+  if (!cur) return null;
+  const { mod, res } = cur;
+  const v = state.vals[mod.id];
+  let out = '# ' + mod.name + ' 选型计算书\n\n';
+  out += '- 计算时间：' + new Date().toLocaleString('zh-CN') + '\n';
+  out += '- 计算模型：' + mod.desc + '\n\n';
+  out += '## 一、输入参数\n\n| 参数 | 符号 | 数值 | 单位 |\n| --- | --- | --- | --- |\n';
+  const curShape = mod.id === 'indexT' ? (v.shape || 'disc') : null;
+  const curWShape = mod.id === 'indexT' ? (v.wshape || 'disc') : null;
+  mod.fields.forEach(f => {
+    if (f.tblOnly && mod.id === 'indexT' && !f.tblOnly.includes(curShape)) return;
+    if (f.shapeOnly) {
+      const isWork = f.shapeOnly.charAt(0) === 'w';
+      const want = isWork ? 'w' + curWShape : curShape;
+      if (f.shapeOnly !== want) return;   /* 不适用当前形状的几何项不写入计算书 */
+    }
+    let val = v[f.id];
+    if (mod.id === 'indexT' && f.id === 'MT') val = geoTableMass(v);
+    if (f.id === 'Jsrc') { const m = ms1ByIndex(val); val = m ? m.m : '自定义'; }
+    if (f.type === 'select') { const op = (f.opts || []).find(o => o.v === val); val = op ? op.t : val; }
+    if (mod.id === 'indexT' && f.id === 'rhoW' && !(v.rhoW > 0)) out += '| ' + f.label + ' | ' + f.sym + ' | 0（沿用 ρ = ' + fmt(v.rho) + '） | ' + f.unit + ' |\n';
+    else if (f.id === 'Jm') out += '| ' + f.label + ' | ' + f.sym + ' | ' + fmt(val) + ' | kg·cm² |\n';
+    else out += '| ' + f.label + ' | ' + f.sym + ' | ' + fmt(val) + ' | ' + f.unit + ' |\n';
+  });
+  out += '\n## 二、主要结果\n\n| 指标 | 符号 | 数值 | 单位 |\n| --- | --- | --- | --- |\n';
+  res.metrics.forEach(m => {
+    out += '| ' + m.k + ' | ' + m.sym + ' | ' + m.v + ' | ' + m.u + ' |\n';
+  });
+  out += '\n## 三、计算明细\n\n| 项目 | 符号 | 公式 | 结果 | 单位 |\n| --- | --- | --- | --- | --- |\n';
+  res.detail.forEach(d => {
+    out += '| ' + d.name + ' | ' + d.sym + ' | ' + d.formula + ' | ' + d.value + ' | ' + (d.unit || '') + ' |\n';
+  });
+  out += '\n## 四、校核结论\n\n';
+  res.checks.forEach(c => {
+    const flag = c.state === 'ok' ? '✅' : (c.state === 'warn' ? '⚠️' : '❌');
+    out += '- ' + flag + ' ' + c.title + (c.note ? '（' + c.note + '）' : '') + '\n';
+  });
+  if (res.rec && res.rec.best) {
+    out += '\n## 五、电机推荐\n\n';
+    out += '| 型号 | 功率 | 额定转速 | 额定转矩 | 转子惯量 | 惯量比 | 判定 |\n| --- | --- | --- | --- | --- | --- | --- |\n';
+    res.rec.rows.forEach(r => {
+      const pTxt = r.m.p < 1 ? (r.m.p * 1000).toFixed(0) + ' W' : r.m.p + ' kW';
+      out += '| ' + r.m.m + ' | ' + pTxt + ' | ' + r.m.n + ' rpm | ' + fmt(r.Tr) + ' N·m | ' + fmt(r.Jm * 1e4) + ' kg·cm² | ' + fmt(r.ratio) + ' | ' +
+        (r.level === 'best' ? '推荐' : (r.level === 'ok' ? '可用' : '不满足')) + ' |\n';
+    });
+  }
+  if (res.selRows && res.selRows.length) {
+    out += '\n## 五、按功率与速比匹配 MS1 机型\n\n';
+    out += '需求扭矩（电机侧）= T3 / i = ' + fmt(res.selReq) + ' N·m；功率 P = ' + fmt(res.pReq) + ' kW。\n\n';
+    out += '| MS1 型号 | 功率 | 额定转速 | 额定转矩 | 需求 T3/i | 所需速比 i | 判定 |\n| --- | --- | --- | --- | --- | --- | --- |\n';
+    res.selRows.forEach(r => {
+      const pTxt = r.m.p < 1 ? (r.m.p * 1000).toFixed(0) + ' W' : r.m.p + ' kW';
+      out += '| ' + r.m.m + ' | ' + pTxt + ' | ' + r.m.n + ' rpm | ' + fmt(r.Tr) + ' N·m | ' + fmt(res.selReq) +
+        ' N·m | ' + (isFinite(r.iP) ? fmt(r.iP) : '—') + ' | ' + (r.best ? '首选' : (r.okT ? '可用' : '转矩不足')) + ' |\n';
+    });
+  }
+  out += '\n---\n公式来源：《ZPY-伺服选型计算V1.1公式》工作簿；结果为初选值，须结合电机样本复核。\n';
+  return { text: out, name: mod.name };
+}
+
+$('#btnExport').addEventListener('click', () => {
+  const d = currentDocText();
+  if (!d) return;
+  const stamp = new Date();
+  const ymd = stamp.getFullYear() + String(stamp.getMonth() + 1).padStart(2, '0') + String(stamp.getDate()).padStart(2, '0');
+  const blob = new Blob([d.text], { type: 'text/markdown;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'ZPY选型计算书_' + d.name + '_' + ymd + '.md';
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 0);
+});
+
+/* ============ 启动 ============ */
+buildNav();
+const initPage = (location.hash || '#screwH').replace('#', '');
+go(MODULES.some(m => m.id === initPage) || ['inertia', 'motors', 'doc', 'formulas'].indexOf(initPage) >= 0 ? initPage : 'screwH');
+window.addEventListener('hashchange', () => go(location.hash.replace('#', '')));
+
+</script>
+</body>
+</html>
