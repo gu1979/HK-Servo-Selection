@@ -373,6 +373,122 @@ function recommendMotors(req){
   return { rows, best, minOk, firstOk, ratioMax: lim, overTarget: overT };
 }
 
+/* ---------- HK 中空旋转平台机型库（台众精密 / ZPY）----------
+   数据来源：《中空旋转台参数.xlsx》（额定扭矩 / 轴向力 / 倾覆力矩 / 转速 / 惯量）
+   与《中空旋转平台-快速选型-计算选型-3D图纸.xls》（经验型：负载质量 / 建议盘径 / 速比）。
+   Tr=额定扭矩 N·m（输入端）、Ti=容许惯性扭矩 N·m、Fa=最大轴向力 N、Mo=最大倾覆力矩 N·m、
+   J=转动惯量 kg·m²、nR=额定输出转数 rpm、dRec=建议盘径 mm、loadRec=建议负载 kg、servo=匹配伺服、step=匹配步进。 */
+const HK_PLATFORM = [
+  { m:'HK60-05',  size:60,  ratio:5,  Tr:10,  Ti:20,  Fa:1930,  Mo:137,  J:4.5e-4,  nR:200, dRec:100, loadRec:3,  servo:'50~100W', step:'42步进' },
+  { m:'HK60-10',  size:60,  ratio:10, Tr:6.5, Ti:13,  Fa:1930,  Mo:137,  J:4.5e-4,  nR:200, dRec:120, loadRec:3,  servo:'50~100W', step:'42步进' },
+  { m:'HK85-05',  size:85,  ratio:5,  Tr:35,  Ti:70,  Fa:4800,  Mo:369,  J:21e-4,   nR:200, dRec:200, loadRec:10, servo:'200~400W', step:'57步进' },
+  { m:'HK85-10',  size:85,  ratio:10, Tr:20,  Ti:40,  Fa:4800,  Mo:369,  J:21e-4,   nR:200, dRec:200, loadRec:10, servo:'200~400W', step:'57步进' },
+  { m:'HK85-15',  size:85,  ratio:15, Tr:7.5, Ti:15,  Fa:4800,  Mo:369,  J:21e-4,   nR:200, dRec:150, loadRec:3,  servo:'50~100W', step:'42步进' },
+  { m:'HK130-10', size:130, ratio:10, Tr:50,  Ti:100, Fa:8400,  Mo:1090, J:110e-4,  nR:200, dRec:300, loadRec:20, servo:'200~400W', step:'57步进' },
+  { m:'HK130-18', size:130, ratio:18, Tr:22,  Ti:44,  Fa:8400,  Mo:1090, J:110e-4,  nR:200, dRec:300, loadRec:20, servo:'200~400W', step:'57步进' },
+  { m:'HK200-10', size:200, ratio:10, Tr:90,  Ti:180, Fa:12500, Mo:2500, J:880e-4,  nR:150, dRec:350, loadRec:30, servo:'750W', step:'86步进' },
+  { m:'HK200-18', size:200, ratio:18, Tr:50,  Ti:100, Fa:12500, Mo:2500, J:880e-4,  nR:150, dRec:400, loadRec:40, servo:'750W', step:'86步进' },
+  { m:'HK280-10', size:280, ratio:10, Tr:null, Ti:null, Fa:null, Mo:null, J:null, nR:null, dRec:600, loadRec:60, servo:'1~2kW', step:'110步进' },
+  { m:'HK280-18', size:280, ratio:18, Tr:null, Ti:null, Fa:null, Mo:null, J:null, nR:null, dRec:700, loadRec:60, servo:'1~2kW', step:'110步进' },
+  { m:'HK465-10', size:465, ratio:10, Tr:null, Ti:null, Fa:null, Mo:null, J:null, nR:null, dRec:900, loadRec:90, servo:'3~5kW', step:'' }
+];
+
+/* 分度盘几何 → HK 选型输入 */
+function hkTableDia(v){
+  const s = v.shape || 'disc';
+  if (s === 'rect') return Math.max(v.LB || 0, v.WB || 0);
+  if (s === 'cyl') return v.DC || 0;
+  return v.DT || 0;
+}
+function hkIndexReq(vals, res){
+  const geo = tableGeo(vals);
+  const wgeo = workGeo(vals);
+  const nEff = vals.n > 0 ? vals.n : 0;
+  const lM = (vals.l || 0) / 1000;
+  const mwTotal = nEff * wgeo.m;
+  const massTotal = geo.m + mwTotal;
+  const dTable = hkTableDia(vals);
+  const i = vals.i > 0 ? vals.i : 1;
+  const Nout = res.NM / i;                       /* 盘面转速 = 电机转速 ÷ 速比 */
+  const overturn = mwTotal * G * lM;             /* 工件偏心产生的倾覆力矩 N·m */
+  return { massTotal, mwTotal, dTable, overturn, i, Nout, TM: res.TM };
+}
+
+function hkSelectIndex(req){
+  const rows = HK_PLATFORM.map(h => {
+    const massOk   = req.massTotal <= h.loadRec * 1.0001;               /* 经验：建议负载 */
+    const diaOk    = req.dTable <= h.dRec * 1.0001;                     /* 经验：建议盘径 */
+    const ratioOk  = h.ratio >= req.i - 1e-9;                           /* 速比 ≥ 所需减速比 */
+    const torqueOk = (h.Ti === null) ? null : (req.TM <= h.Ti * 1.0001);/* 必须转矩 ≤ 容许惯性扭矩 */
+    const axialOk  = (h.Fa === null) ? null : (req.massTotal * G <= h.Fa * 1.0001);
+    const momOk    = (h.Mo === null) ? null : (req.overturn <= h.Mo * 1.0001);
+    const speedOk  = (h.nR === null) ? null : (req.Nout <= h.nR * 1.0001);
+    const roughOk  = massOk && diaOk && ratioOk;
+    const hardOk   = roughOk && torqueOk !== false && axialOk !== false && momOk !== false && speedOk !== false;
+    return { h, massOk, diaOk, ratioOk, torqueOk, axialOk, momOk, speedOk, roughOk, hardOk };
+  });
+  const best = rows.find(r => r.hardOk) || rows.find(r => r.roughOk) || null;
+  return { rows, best };
+}
+
+function hkCardHTML(vals, res){
+  const req = hkIndexReq(vals, res);
+  const sel = hkSelectIndex(req);
+  const rows = sel.rows.map(r => {
+    const h = r.h;
+    const cls = r === sel.best ? 'motor-row best' : (r.roughOk ? 'motor-row ok' : '');
+    const why = [];
+    if (!r.massOk) why.push('负载超建议');
+    if (!r.diaOk) why.push('盘径超建议');
+    if (!r.ratioOk) why.push('速比不足');
+    if (r.torqueOk === false) why.push('必须转矩超容许惯性扭矩');
+    if (r.axialOk === false) why.push('轴向力超限');
+    if (r.momOk === false) why.push('倾覆力矩超限');
+    if (r.speedOk === false) why.push('盘面转速超额定');
+    const tag = r === sel.best
+      ? '<span class="tag best">推荐</span>'
+      : (r.roughOk ? '<span class="tag ok">可用</span>' : '<span class="tag no">不满足</span>');
+    return '<tr class="' + cls + '"><td class="mono">' + h.m + '</td>' +
+      '<td class="num">' + h.ratio + '</td>' +
+      '<td class="num">' + (h.Tr === null ? '—' : fmt(h.Tr)) + '</td>' +
+      '<td class="num">' + (h.Ti === null ? '—' : fmt(h.Ti)) + '</td>' +
+      '<td class="num">' + (h.Fa === null ? '—' : fmt(h.Fa)) + '</td>' +
+      '<td class="num">' + (h.Mo === null ? '—' : fmt(h.Mo)) + '</td>' +
+      '<td class="num">' + (h.nR === null ? '—' : fmt(h.nR)) + '</td>' +
+      '<td class="num">' + h.loadRec + '</td>' +
+      '<td class="mono">' + h.servo + '</td>' +
+      '<td>' + tag + (why.length ? '<small style="color:#8a5a0b">' + why.join('、') + '</small>' : '') + '</td></tr>';
+  }).join('');
+
+  const b = sel.best;
+  const head = b
+    ? '<div class="check"><div class="dot ' + (b.hardOk ? 'ok' : 'warn') + '"></div><div class="c-body">' +
+      '<p>推荐 HK 平台：<b>' + b.h.m + '</b>（速比 ' + b.h.ratio + '，匹配伺服 ' + b.h.servo + (b.h.step ? '，步进 ' + b.h.step : '') + '）</p>' +
+      '<small>' + (b.hardOk ? '校核通过：' : '仅通过负载 / 盘径 / 速比粗选，以下校核项需复核：') +
+      '负载 ' + fmt(req.massTotal) + ' kg ≤ ' + b.h.loadRec + ' kg；盘径 ' + fmt(req.dTable) + ' mm ≤ ' + b.h.dRec + ' mm；速比 ' + fmt(req.i) + ' → ' + b.h.ratio +
+      (b.h.Ti !== null ? '；必须转矩 ' + fmt(req.TM) + ' N·m ≤ 容许惯性扭矩 ' + fmt(b.h.Ti) + ' N·m' : '') +
+      (b.h.Fa !== null ? '；轴向力 ' + fmt(req.massTotal * G) + ' N ≤ ' + fmt(b.h.Fa) + ' N' : '') +
+      (b.h.Mo !== null ? '；倾覆力矩 ' + fmt(req.overturn) + ' N·m ≤ ' + fmt(b.h.Mo) + ' N·m' : '') +
+      (b.h.nR !== null ? '；盘面转速 ' + fmt(req.Nout) + ' rpm ≤ ' + fmt(b.h.nR) + ' rpm' : '') +
+      '</small></div></div>'
+    : '<div class="check"><div class="dot bad"></div><div class="c-body">' +
+      '<p>HK 系列暂无匹配型号</p>' +
+      '<small>负载 ' + fmt(req.massTotal) + ' kg / 盘径 ' + fmt(req.dTable) + ' mm / 速比 ' + fmt(req.i) + ' 超出本系列范围，建议叠加行星减速机或选更大平台</small></div></div>';
+
+  const hint = '<p class="rec-hint"><b>机型库＝台众精密 HK 中空旋转平台</b>（HK60/85/130/200/280/465，速比 5/10/15/18）。' +
+    '粗选按建议负载 + 建议盘径 + 速比；校核按必须转矩 ≤ 容许惯性扭矩、轴向力、倾覆力矩、盘面转速 ≤ 额定转速。' +
+    '扭矩 / 载荷数据取自《中空旋转台参数.xlsx》，HK280/465 暂无扭矩数据、仅按负载 / 盘径粗选；' +
+    '型号后缀（B2/H/P 等接口形式）需按电机与安装方式另定。</p>';
+
+  return hint + head +
+    '<div class="table-wrap"><table><thead><tr>' +
+    '<th>HK 型号</th><th style="text-align:right">速比</th>' +
+    '<th style="text-align:right">额定扭矩 N·m</th><th style="text-align:right">容许惯性扭矩 N·m</th>' +
+    '<th style="text-align:right">最大轴向力 N</th><th style="text-align:right">最大倾覆力矩 N·m</th>' +
+    '<th style="text-align:right">额定转速 rpm</th><th style="text-align:right">建议负载 kg</th>' +
+    '<th>匹配伺服</th><th>判定</th></tr></thead><tbody>' + rows + '</tbody></table></div>';
+}
+
 /* ---------- 常用判定（伺服：≤ 上限可用，≤ 5 为高响应；步进：≤ 5） ---------- */
 function inertiaState(ratio, lim){
   const mx = lim > 0 ? lim : 15;
@@ -1944,6 +2060,8 @@ function updateResults(){
   const mc = $('#motorCard');
   if (mc) mc.innerHTML = res.extraHTML ? res.extraHTML
     : (res.rec ? motorTableHTML(res.rec) : '<p style="color:#5d6b7a;font-size:12.5px;margin:0">该模块按推力校核，不使用旋转电机库。</p>');
+  const hk = $('#hkCard');
+  if (hk) hk.innerHTML = hkCardHTML(state.vals.indexT, res);
   const badge = $('#calcStamp');
   if (badge) badge.textContent = '实时计算 · ' + new Date().toLocaleTimeString('zh-CN', { hour12: false });
   const ef = document.getElementById('calcSelFig');
@@ -1983,7 +2101,14 @@ function renderModule(id){
       '</span></div>' +
       '<div class="card-note">' + (mod.id === 'calcSel' ? 'P：输出功率；i：所需减速比' : '伺服惯量比 ≤ 15（步进 ≤ 5），上限可调') + '</div></div>' +
       '<div id="motorCard"></div>' +
-    '</div>';
+    '</div>' +
+    (mod.id === 'indexT'
+      ? '<div class="card" id="hkCardWrap">' +
+          '<div class="card-head"><div class="card-title">HK 中空旋转平台推荐<span>台众精密 · 分度盘适配机型</span></div>' +
+          '<div class="card-note">先按负载质量 / 建议盘径 / 速比粗选，再按额定扭矩、轴向力、倾覆力矩、盘面转速校核</div></div>' +
+          '<div id="hkCard"></div>' +
+        '</div>'
+      : '');
 
   const sel = $('#motorSelect');
   if (sel) {
